@@ -1,6 +1,18 @@
+# Dependencies
 vendor/
 node_modules/
-.env
 .venv/
+__pycache__/
+
+# Secrets: only *.example files go to the repo
+.env
+.env.*
+!.env.example
 *.pem
 *.key
+
+# Tooling
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

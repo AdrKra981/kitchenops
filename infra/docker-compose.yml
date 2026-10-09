@@ -1,22 +1,37 @@
+# Data services for local development.
+# Run from the repo root:  docker compose -f infra/docker-compose.yml up -d
+# Laravel (Herd) and the AI service (uv) run on the host and connect to 127.0.0.1.
+name: kitchenops
+
 services:
   postgres:
     image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
-      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in infra/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in infra/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}
+      # Read by infra/init/02-roles.sh on the first start only.
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?set MIGRATOR_DB_PASSWORD in infra/.env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in infra/.env}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?set AI_DB_PASSWORD in infra/.env}
+      SEEDER_DB_PASSWORD: ${SEEDER_DB_PASSWORD:?set SEEDER_DB_PASSWORD in infra/.env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init/01-vector.sql:/docker-entrypoint-initdb.d/01-vector.sql:ro
+      # Every *.sql / *.sh here runs once, in name order, when the data volume is empty.
+      - ./init:/docker-entrypoint-initdb.d:ro
+      # Verification queries, run with: psql -f /checks/verify-roles.sql
+      - ./checks:/checks:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
-      interval: 10s
+      # -h 127.0.0.1 checks TCP. During init Postgres listens only on the Unix socket,
+      # so the service turns healthy only after the init scripts have finished.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 20s
+      retries: 10
+      start_period: 30s
 
   redis:
     image: redis:7-alpine
@@ -28,9 +43,9 @@ services:
       - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
 volumes:
   postgres_data:

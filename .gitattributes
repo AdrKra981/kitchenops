@@ -1,1 +1,15 @@
-*.md text=auto eol=lf
+# Normalise line endings to LF in the repo and in checkouts.
+# Shell scripts and SQL run inside Linux containers break with Windows CRLF.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never touch.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.gguf binary
