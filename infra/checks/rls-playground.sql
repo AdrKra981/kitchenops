@@ -1,6 +1,8 @@
 \echo '=== SETUP ==='
 
 SET ROLE kitchenops_migrator;
+DROP VIEW IF EXISTS play_v_stock;
+DROP VIEW IF EXISTS play_v_stock_admin;
 DROP TABLE IF EXISTS play_stock;
 
 CREATE TABLE play_stock (
@@ -84,4 +86,27 @@ COMMIT;
 SELECT current_setting('app.tenant_id', true);
 SELECT * FROM play_stock;
 
+RESET ROLE;
+
+\echo '=== E4: widok tworzony przez admina vs migratora ==='
+CREATE VIEW play_v_stock_admin AS SELECT tenant_id, item FROM play_stock;
+SET ROLE kitchenops_migrator;
+CREATE VIEW play_v_stock AS SELECT tenant_id, item FROM play_stock;
+RESET ROLE;
+GRANT SELECT ON play_v_stock_admin TO ai_readonly;
+GRANT SELECT ON play_v_stock TO ai_readonly;
+
+-- PRZEWIDUJĘ (widok admina): zwróci 2 rows
+-- WYNIK 2 rows
+-- PRZEWIDUJĘ (widok migratora): zwróci 1 rows należący do A
+-- WYNIK 1 rows
+-- PRZEWIDUJĘ (tabela wprost): również zwróci 1 rows należący do A
+-- WYNIK Permission denied, dzieje się tak przez brak GRANT dla ai_readonly na tabele play_stock, a grant dzieje się przed rls.
+SET ROLE ai_readonly;
+BEGIN;
+SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
+SELECT * FROM play_v_stock_admin;
+SELECT * FROM play_v_stock;
+SELECT * FROM play_stock;
+ROLLBACK;
 RESET ROLE;
