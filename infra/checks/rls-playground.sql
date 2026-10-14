@@ -5,7 +5,7 @@ DROP TABLE IF EXISTS play_stock;
 
 CREATE TABLE play_stock (
     id serial primary key,
-    tenant_id uuid default nullif(current_setting('app.tenant_id', true), '')::uuid,
+    tenant_id uuid not null default nullif(current_setting('app.tenant_id', true), '')::uuid,
     item text not null
 );
 
@@ -47,7 +47,7 @@ UPDATE play_stock SET tenant_id = '00000000-0000-0000-0000-00000000000b' WHERE t
 ROLLBACK;
 RESET ROLE;
 
-\echo '=== E2b: UPDATE cudzego wiersza'
+\echo '=== E2b: UPDATE cudzego wiersza ==='
 --PRZEWIDUJĘ UPDATE 0 ponieważ tenant_id jest inny niż w sesji 
 --WYNIK UPDATE 0
 SET ROLE kitchenops_app;
@@ -55,4 +55,33 @@ BEGIN;
 SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
 UPDATE play_stock SET item = 'X' WHERE tenant_id = '00000000-0000-0000-0000-00000000000b';
 ROLLBACK;
+RESET ROLE;
+
+\echo '=== E3a: set_config(..., false) — "request 1" ustawia tenanta A na SESJĘ ==='
+SET ROLE kitchenops_app;
+BEGIN;
+SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-00000000000a', false);
+COMMIT;
+
+\echo '=== E3a: "request 2" — NIE ustawia tenanta ==='
+-- PRZEWIDUJĘ: Że ustawienie wyjdzie poza transakcje (brak ROLLBACK) i dojdzie do wycieku danych
+-- WYNIK: Otrzymałem current tenanta oraz jego dane z play_stock. 
+-- Przy kitchen ops jedna sieć restauracji mogła by wejść w posiadanie innej sieci restauracji, ponieważ kolejny request nie resetuje nam ustawienia tenant_id i zostaję ono z poprzedniej transakcji, można temu zapobiec poprzez dodanie true w set_config, co spowoduje że ustawienie będzie działało do końca transakcji lub reset tenant_id po wykonaniu działań w transakcji
+SELECT current_setting('app.tenant_id', true);
+SELECT * FROM play_stock;
+
+\echo '=== E3b: sprzątanie ==='
+RESET app.tenant_id;
+
+\echo '=== E3c: set_config(..., true) — "request 1" ustawia tenanta A na TRANSAKCJĘ ==='
+BEGIN;
+SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-00000000000a', true);
+COMMIT;
+
+\echo '=== E3c: "request 2" — NIE ustawia tenanta ==='
+-- PRZEWIDUJĘ: Że tym razem zwrócone zostanie z pierwszego selectu pusty string, a z drugiego zero wierszy
+-- WYNIK: Zwrócono current setting (1 row)? oraz zero wierszy
+SELECT current_setting('app.tenant_id', true);
+SELECT * FROM play_stock;
+
 RESET ROLE;
