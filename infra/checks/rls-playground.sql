@@ -4,6 +4,7 @@ SET ROLE kitchenops_migrator;
 DROP VIEW IF EXISTS play_v_stock;
 DROP VIEW IF EXISTS play_v_stock_admin;
 DROP TABLE IF EXISTS play_stock;
+DROP TABLE IF EXISTS play_documents;
 
 CREATE TABLE play_stock (
     id serial primary key,
@@ -108,5 +109,81 @@ SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
 SELECT * FROM play_v_stock_admin;
 SELECT * FROM play_v_stock;
 SELECT * FROM play_stock;
+ROLLBACK;
+RESET ROLE;
+
+\echo '=== E5: play_documents ==='
+SET ROLE kitchenops_migrator;
+CREATE TABLE play_documents(
+    id serial primary key,
+    tenant_id uuid default nullif(current_setting('app.tenant_id', true), '')::uuid,
+    name text not null
+);
+
+ALTER TABLE play_documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE play_documents FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY select_policy ON play_documents FOR SELECT 
+USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid OR tenant_id IS NULL);
+
+CREATE POLICY insert_policy ON play_documents FOR INSERT
+WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+
+CREATE POLICY update_policy ON play_documents FOR UPDATE
+USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+
+CREATE POLICY delete_policy ON play_documents FOR DELETE
+USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+RESET ROLE;
+SET ROLE kitchenops_seeder;
+INSERT INTO play_documents (tenant_id, name) VALUES ( NULL, 'document UE');
+INSERT INTO play_documents (tenant_id, name) VALUES ( '00000000-0000-0000-0000-00000000000a', 'document A');
+INSERT INTO play_documents (tenant_id, name) VALUES ( '00000000-0000-0000-0000-00000000000b', 'document B');
+RESET ROLE;
+SET ROLE kitchenops_app;
+
+-- SELECT wszystkiego przewiduje że zobaczy wiersz należący do siebie oraz ten z NULL w tenant_id
+-- WYNIK zwrócił dwa wiersze ten dla siebie i z tenant_id null
+BEGIN;
+SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
+SELECT * FROM play_documents;
+ROLLBACK;
+-- UPDATE dokumentu UE, nie zostanie zedytowany ponieważ tenant_id się nie zgodzą
+-- WYNIK UPDATE 0
+BEGIN;
+SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
+UPDATE play_documents SET name = 'document EU updated' WHERE name = 'document UE';
+ROLLBACK;
+-- DELETE dokumentu B się nie uda, ponieważ tenant_id jest niepoprawny
+-- WYNIK DELETE 0
+BEGIN;
+SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
+DELETE FROM play_documents WHERE name = 'document B';
+ROLLBACK;
+-- INSERT documentu z tenant_id B nie uda się zwróci błąd związany z row level security
+-- WYNIK psql:/checks/rls-playground.sql:155: ERROR:  new row violates row-level security policy for table "play_documents"
+BEGIN;
+SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
+INSERT INTO play_documents (tenant_id, name) VALUES ( '00000000-0000-0000-0000-00000000000b', 'document B');
+ROLLBACK;
+
+--INSERT dokumentu z tenant_id NULL jako kitchenops_app, aktualnie się nie uda bo sprawdzane jest to w policy
+--WYNIK psql:/checks/rls-playground.sql:173: ERROR:  new row violates row-level security policy for table "play_documents"
+BEGIN;
+SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
+INSERT INTO play_documents (tenant_id, name) VALUES (NULL, 'document C');
+ROLLBACK;
+--UPDATE własnego dokumentu A na tenant_id = NULL; nie uda się, policy sprawdza tenant_id przy update
+--WYNIK psql:/checks/rls-playground.sql:179: ERROR:  new row violates row-level security policy for table "play_documents"
+BEGIN;
+SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
+UPDATE play_documents SET tenant_id = NULL WHERE name = 'document A';
+ROLLBACK;
+--DELETE dokumentu UE, nie uda się ponieważ tenant_id się nie zgadza
+--WYNIK DELETE 0
+BEGIN;
+SET LOCAL app.tenant_id TO '00000000-0000-0000-0000-00000000000a';
+DELETE FROM play_documents WHERE name = 'document UE';
 ROLLBACK;
 RESET ROLE;
