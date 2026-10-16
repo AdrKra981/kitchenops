@@ -3,7 +3,10 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.2",
@@ -65,7 +68,10 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
-        ]
+        ],
+        "db:migrate": "php artisan migrate --database=pgsql_migrate",
+        "db:fresh": "php artisan migrate:fresh --database=pgsql_migrate",
+        "db:status": "php artisan migrate:status --database=pgsql_migrate"
     },
     "extra": {
         "laravel": {
