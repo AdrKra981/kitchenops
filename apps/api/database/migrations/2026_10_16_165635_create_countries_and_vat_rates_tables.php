@@ -17,7 +17,8 @@ return new class extends Migration
             $table->string('name');
             $table->char('currency', 3);
             $table->string('timezone');
-            $table->timestamps();
+            $table->timestampTz('created_at')->useCurrent();
+            $table->timestampTz('updated_at')->useCurrent();
         });
 
         Schema::create('vat_rates', function (Blueprint $table) {
@@ -28,7 +29,8 @@ return new class extends Migration
             $table->decimal('rate', 5, 2);
             $table->date('valid_from');
             $table->date('valid_to')->nullable();
-            $table->timestamps();
+            $table->timestampTz('created_at')->useCurrent();
+            $table->timestampTz('updated_at')->useCurrent();
         });
 
         DB::statement(<<<'SQL'

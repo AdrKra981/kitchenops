@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         DB::statement(<<<'SQL'
-            CREATE FUNCTION current_tenant_id() RETURNS uuid
+            CREATE OR REPLACE FUNCTION current_tenant_id() RETURNS uuid
                 LANGUAGE sql STABLE
                 AS $$ SELECT NULLIF(current_setting('app.tenant_id', true), '')::uuid $$;
         SQL);
