@@ -36,6 +36,10 @@ CREATE ROLE ai_readonly LOGIN PASSWORD :'ai_pw'
 CREATE ROLE kitchenops_seeder LOGIN PASSWORD :'seeder_pw'
   NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS;
 
+-- kitchenops_auth owns auth_find_user() (NOLOGIN) SELECT policy on users only
+CREATE ROLE kitchenops_auth NOLOGIN NOBYPASSRLS;
+GRANT kitchenops_auth TO kitchenops_migrator;
+
 -- 2. Who may connect to the database ----------------------------------------
 REVOKE ALL ON DATABASE :"db" FROM PUBLIC;
 GRANT CONNECT, TEMPORARY ON DATABASE :"db"
@@ -46,6 +50,7 @@ GRANT CONNECT ON DATABASE :"db" TO ai_readonly;
 ALTER SCHEMA public OWNER TO kitchenops_migrator;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO kitchenops_app, ai_readonly, kitchenops_seeder;
+GRANT USAGE, CREATE ON SCHEMA public TO kitchenops_auth;
 
 -- 4. Privileges on tables the migrator creates later --------------------------
 -- Without these, every new table would be invisible to the app until granted by hand.
@@ -63,4 +68,4 @@ ALTER DEFAULT PRIVILEGES FOR ROLE kitchenops_migrator IN SCHEMA public
 -- ai_readonly SELECT on the base tables as well.
 SQL
 
-echo "02-roles.sh: roles kitchenops_migrator, kitchenops_app, ai_readonly, kitchenops_seeder created"
+echo "02-roles.sh: roles kitchenops_migrator, kitchenops_app, ai_readonly, kitchenops_seeder, kitchenops_auth created"
