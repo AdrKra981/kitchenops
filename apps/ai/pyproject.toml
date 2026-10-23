@@ -1,0 +1,17 @@
+[project]
+name = "ai"
+version = "0.1.0"
+description = "AI service for KitchenOps (FastAPI)"
+readme = "README.md"
+authors = [
+    { name = "AdrKra981", email = "76681870+AdrKra981@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.161.1",
+    "psycopg[binary,pool]>=3.3.6",
+    "pydantic-settings>=2.16.1",
+    "pyjwt[crypto]>=2.15.1",
+    "uvicorn[standard]>=0.54.0",
+]
+
