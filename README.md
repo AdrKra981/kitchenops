@@ -57,3 +57,12 @@ Test a login as an application role (prompts for the password from `infra/.env`)
 ```powershell
 docker compose -f infra/docker-compose.yml exec postgres psql -h 127.0.0.1 -U kitchenops_app -d kitchenops -c "select current_user"
 ```
+
+Database migration commands (they run as `kitchenops_migrator`). `composer.json` lives in `apps/api`,
+so either `cd apps/api` first or pass `--working-dir`:
+
+```powershell
+composer --working-dir=apps/api db:migrate   # apply new migrations
+composer --working-dir=apps/api db:status    # list applied / pending migrations
+composer --working-dir=apps/api db:fresh     # WARNING: drops ALL tables and data, then migrates from scratch
+```
