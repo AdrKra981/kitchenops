@@ -19,3 +19,6 @@ Thumbs.db
 
 # Checks output
 checks-output.txt
+
+# Storage
+storage/keys/

@@ -39,8 +39,8 @@ INSERT INTO stock (id, tenant_id, restaurant_id, product_id, quantity) VALUES
 ON CONFLICT DO NOTHING;
 
 INSERT INTO users (id, tenant_id, name, email, password) VALUES
-('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', 'Test User', 'chef@tenant-a.example.com', '$2y$12$oofvT8We2nht38ropmMBtuuf6B4C9BuNG//8IcuBtwuuvP.BcdbEy'),
-('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-00000000000b', 'Test User', 'chef@tenant-b.example.com', '$2y$12$J7rydVSaAz6Jm7SR3uWJnutXG9n38eL81pR78H1dOcHe2E9n8ZvZa')
+('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', 'Test User', 'chef@tenant-a.example.com', '$2y$12$LTi0rx/Xl8nksGmUxc2TZ.U14HVxlvu75MkXkSgdHsFKXv1Jj1.qy'),
+('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-00000000000b', 'Test User', 'chef@tenant-b.example.com', '$2y$12$LTi0rx/Xl8nksGmUxc2TZ.U14HVxlvu75MkXkSgdHsFKXv1Jj1.qy')
 ON CONFLICT DO NOTHING;
 
 RESET ROLE;
