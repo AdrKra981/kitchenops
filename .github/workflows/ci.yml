@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # Throwaway CI database: these values are not secrets, the DB is destroyed after the run.
+      POSTGRES_DB: kitchenops
+      POSTGRES_USER: kitchenops_admin
+      POSTGRES_PASSWORD: ci-admin
+      MIGRATOR_DB_PASSWORD: ci-migrator
+      APP_DB_PASSWORD: ci-app
+      AI_DB_PASSWORD: ci-ai
+      SEEDER_DB_PASSWORD: ci-seeder
+      COMPOSE: docker compose -f infra/docker-compose.yml
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Write infra/.env
+        run: |
+          printf '%s\n' \
+            "POSTGRES_DB=$POSTGRES_DB" \
+            "POSTGRES_USER=$POSTGRES_USER" \
+            "POSTGRES_PASSWORD=$POSTGRES_PASSWORD" \
+            "MIGRATOR_DB_PASSWORD=$MIGRATOR_DB_PASSWORD" \
+            "APP_DB_PASSWORD=$APP_DB_PASSWORD" \
+            "AI_DB_PASSWORD=$AI_DB_PASSWORD" \
+            "SEEDER_DB_PASSWORD=$SEEDER_DB_PASSWORD" \
+            > infra/.env
+
+      - name: Start Postgres and wait for healthcheck
+        run: $COMPOSE up -d --wait postgres
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql
+          coverage: none
+
+      - name: Install PHP dependencies
+        working-directory: apps/api
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Write Laravel .env
+        working-directory: apps/api
+        run: |
+          cp .env.example .env
+          sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=$APP_DB_PASSWORD|" .env
+          sed -i "s|^DB_MIGRATE_PASSWORD=.*|DB_MIGRATE_PASSWORD=$MIGRATOR_DB_PASSWORD|" .env
+          php artisan key:generate --force
+
+      - name: Run migrations as kitchenops_migrator
+        working-directory: apps/api
+        run: composer db:migrate
+
+      - name: Load domain fixtures
+        run: $COMPOSE exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /checks/domain-fixtures.sql
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install AI service dependencies
+        working-directory: apps/ai
+        run: uv sync --locked
+
+      - name: Run AI service tests
+        working-directory: apps/ai
+        env:
+          DATABASE_URL: postgresql://ai_readonly:${{ env.AI_DB_PASSWORD }}@127.0.0.1:5432/${{ env.POSTGRES_DB }}
+        run: uv run --locked pytest -v
+
+      - name: Postgres logs on failure
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 200 postgres
