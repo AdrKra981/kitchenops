@@ -1,0 +1,19 @@
+[project]
+name = "data-gen"
+version = "0.1.0"
+description = "KitchenOps data generator"
+readme = "README.md"
+authors = [
+    { name = "AdrKra981", email = "76681870+AdrKra981@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.4",
+]
+
+[project.scripts]
+data-gen = "data_gen.main:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"

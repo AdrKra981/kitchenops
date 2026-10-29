@@ -1,0 +1,17 @@
+from pathlib import Path
+from data_gen.catalog import build_catalog, Tenant, Restaurant, Product, Supplier, MenuItem, RecipeLine
+from data_gen.writer import write_csv
+
+OUTPUT_DIR = Path(__file__).resolve().parents[1] / "output"   # data-gen/output
+
+def main() -> None:
+    catalog = build_catalog()
+    write_csv(OUTPUT_DIR / "tenants.csv", Tenant, catalog.tenants)
+    write_csv(OUTPUT_DIR / "restaurants.csv", Restaurant, catalog.restaurants)
+    write_csv(OUTPUT_DIR / "products.csv", Product, catalog.products)
+    write_csv(OUTPUT_DIR / "suppliers.csv", Supplier, catalog.suppliers)
+    write_csv(OUTPUT_DIR / "menu_items.csv", MenuItem, catalog.menu_items)
+    write_csv(OUTPUT_DIR / "recipe_lines.csv", RecipeLine, catalog.recipe_lines)
+
+if __name__ == "__main__":
+    main()
