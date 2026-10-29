@@ -26,6 +26,7 @@ return new class extends Migration
             $table->timestampTz('updated_at')->useCurrent();
 
             $table->unique(['tenant_id', 'restaurant_id', 'id'], 'menu_items_tenant_id_restaurant_id_id_unique');
+            $table->unique(['tenant_id', 'id'], 'menu_items_tenant_id_id_unique');
         });
 
         DB::statement(<<<'SQL'
