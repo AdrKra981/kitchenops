@@ -8,3 +8,7 @@ CREATE EXTENSION IF NOT EXISTS unaccent;
 
 -- Trigram similarity: fuzzy matching of product and supplier names from invoices.
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+-- Equality (=) on scalar columns such as uuid inside GiST indexes: required by EXCLUDE
+-- constraints that mix = with range overlap (&&), e.g. non-overlapping supplier price periods.
+CREATE EXTENSION IF NOT EXISTS btree_gist;

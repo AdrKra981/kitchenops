@@ -19,6 +19,7 @@ Thumbs.db
 
 # Checks output
 checks-output.txt
+data-gen/src/output/
 
 # Storage
 storage/keys/
