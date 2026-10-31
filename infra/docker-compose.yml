@@ -24,6 +24,7 @@ services:
       - ./init:/docker-entrypoint-initdb.d:ro
       # Verification queries, run with: psql -f /checks/verify-roles.sql
       - ./checks:/checks:ro
+      - ../data-gen/src/output:/data:ro
     healthcheck:
       # -h 127.0.0.1 checks TCP. During init Postgres listens only on the Unix socket,
       # so the service turns healthy only after the init scripts have finished.
