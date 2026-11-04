@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     jwt_public_key_path: Path = BASE_DIR / "keys" / "jwt-public.pem"
     jwt_issuer: str = "kitchenops-api"
     jwt_audience: str = "kitchenops-ai"
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_embed_model: str = "qwen3-embedding:0.6b"
 
 
 @lru_cache
