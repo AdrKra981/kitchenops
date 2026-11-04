@@ -8,7 +8,6 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
-from app.main import app
 
 TENANT_A = uuid.UUID("00000000-0000-0000-0000-00000000000a")
 TENANT_B = uuid.UUID("00000000-0000-0000-0000-00000000000b")
@@ -32,6 +31,8 @@ def rsa_keys() -> dict[str, str]:
 
 @pytest.fixture(scope="session")
 def client(rsa_keys):
+    from app.main import app
+
     with pytest.MonkeyPatch.context() as mp:
         # auth.py: used by get_tenant_id at request time; main.py: used by lifespan at startup
         mp.setattr("app.auth.get_public_key", lambda: rsa_keys["public"])
