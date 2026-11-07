@@ -2,10 +2,16 @@ from decimal import Decimal
 from uuid import UUID
 
 import pytest
+from pydantic import ValidationError
 
 from app.invoices.reference import KnownPrice, KnownSupplier, ReferenceData
 from app.invoices.schema import InvoiceExtraction
-from app.invoices.validation import check_against_reference, check_internal_consistency
+from app.invoices.validation import (
+    check_against_reference,
+    check_grounding,
+    check_internal_consistency,
+    check_required_fields,
+)
 
 
 @pytest.fixture
@@ -16,6 +22,7 @@ def invoice() -> InvoiceExtraction:
             "supplier_vat_number": "IE12345678",
             "invoice_number": "INV-001",
             "issue_date": "2026-11-07",
+            "due_date": None,
             "currency": "EUR",
             "net_total": "100.00",
             "vat_total": "20.00",
@@ -27,6 +34,7 @@ def invoice() -> InvoiceExtraction:
                     "unit": "kg",
                     "unit_price": "10.00",
                     "line_total": "20.00",
+                    "vat_rate": None,
                 },
                 {
                     "description": "Cod fillet",
@@ -34,10 +42,24 @@ def invoice() -> InvoiceExtraction:
                     "unit": "kg",
                     "unit_price": "16.00",
                     "line_total": "80.00",
+                    "vat_rate": None,
                 },
             ],
         }
     )
+
+
+@pytest.mark.parametrize("currency", ["eur", "EURO", ""])
+def test_currency_must_be_iso_code_or_null(invoice, currency):
+    payload = invoice.model_dump()
+
+    validated = InvoiceExtraction.model_validate({**payload, "currency": None})
+    assert validated.currency is None
+
+    with pytest.raises(ValidationError) as error:
+        InvoiceExtraction.model_validate({**payload, "currency": currency})
+
+    assert any(problem["loc"] == ("currency",) for problem in error.value.errors())
 
 
 def test_consistent_invoice_has_no_problems(invoice):
@@ -143,3 +165,117 @@ def test_uppercase_unit_matches_lowercase_price_list_unit(invoice, reference):
     invoice.lines[0].unit = "KG"
 
     assert check_against_reference(invoice, reference, Decimal("0.5")) == []
+
+
+@pytest.mark.parametrize("field", ["invoice_number", "issue_date", "currency"])
+def test_missing_invoice_field_reports_one_problem(invoice, field):
+    invoice = InvoiceExtraction.model_validate({**invoice.model_dump(), field: None})
+
+    assert check_required_fields(invoice) == [f"Missing {field}"]
+
+
+def test_complete_invoice_has_no_missing_fields(invoice):
+    assert check_required_fields(invoice) == []
+
+
+@pytest.mark.parametrize("invoice_number", ["", " \t\n "])
+def test_blank_invoice_number_is_missing(invoice, invoice_number):
+    invoice.invoice_number = invoice_number
+
+    assert check_required_fields(invoice) == ["Missing invoice_number"]
+
+
+@pytest.mark.parametrize("field", ["issue_date", "currency"])
+def test_missing_price_context_does_not_report_price_problems(invoice, reference, field):
+    invoice = InvoiceExtraction.model_validate({**invoice.model_dump(), field: None})
+    reference.prices = []
+
+    problems = check_required_fields(invoice)
+    problems += check_internal_consistency(invoice)
+    problems += check_against_reference(invoice, reference, Decimal("0.5"))
+
+    assert problems == [f"Missing {field}"]
+
+
+def test_missing_date_and_currency_do_not_report_product_mismatches(invoice, reference):
+    invoice = InvoiceExtraction.model_validate(
+        {**invoice.model_dump(), "issue_date": None, "currency": None}
+    )
+    reference.prices = []
+
+    problems = check_required_fields(invoice)
+    problems += check_internal_consistency(invoice)
+    problems += check_against_reference(invoice, reference, Decimal("0.5"))
+
+    assert problems == ["Missing issue_date", "Missing currency"]
+
+
+@pytest.fixture
+def invoice_text() -> str:
+    return (
+        "Invoice INV-001\n"
+        "VAT ID: IE 1234 5678\n"
+        "Salmon fillet fresh 2 kg 10.00\n"
+        "Cod fillet 5 kg 16.00"
+    )
+
+
+def test_grounding_accepts_vat_with_spaces_in_source_text(invoice, invoice_text):
+    assert check_grounding(invoice, invoice_text) == []
+
+
+def test_grounding_normalizes_invoice_number_whitespace(invoice, invoice_text):
+    text = invoice_text.replace("INV-001", "INV- \t001")
+
+    assert check_grounding(invoice, text) == []
+
+
+def test_grounding_normalizes_description_case_and_whitespace(invoice, invoice_text):
+    text = invoice_text.replace("Salmon fillet fresh", "SALMON \n FILLET\tFRESH")
+
+    assert check_grounding(invoice, text) == []
+
+
+def test_grounding_reports_fabricated_vat_number(invoice, invoice_text):
+    invoice.supplier_vat_number = "IE99999999"
+
+    problems = check_grounding(invoice, invoice_text)
+
+    assert len(problems) == 1
+    assert "IE99999999" in problems[0]
+    assert "VAT ID" in problems[0]
+
+
+def test_grounding_reports_fabricated_invoice_number(invoice, invoice_text):
+    invoice.invoice_number = "INVENTED-999"
+
+    problems = check_grounding(invoice, invoice_text)
+
+    assert len(problems) == 1
+    assert "INVENTED-999" in problems[0]
+
+
+def test_grounding_rejects_product_description_not_printed_on_invoice(invoice, invoice_text):
+    text = invoice_text.replace("Salmon fillet fresh", "Wild salmon portions")
+
+    problems = check_grounding(invoice, text)
+
+    assert len(problems) == 1
+    assert "Line 1 'Salmon fillet fresh'" in problems[0]
+
+
+def test_grounding_skips_null_identifiers(invoice):
+    invoice.supplier_vat_number = None
+    invoice.invoice_number = None
+
+    assert check_grounding(invoice, "Salmon fillet fresh\nCod fillet") == []
+
+
+def test_grounding_collects_all_unsupported_values(invoice, invoice_text):
+    invoice.supplier_vat_number = "IE99999999"
+    invoice.invoice_number = "INVENTED-999"
+    invoice.lines[1].description = "Invented product"
+
+    problems = check_grounding(invoice, invoice_text)
+
+    assert len(problems) == 3
