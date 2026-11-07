@@ -29,3 +29,5 @@ apps/ai/.venv/
 apps/ai/.env
 apps/ai/keys/
 apps/ai/docs-local/*
+
+.pytest-tmp/
