@@ -1,7 +1,14 @@
 from datetime import date
 from decimal import Decimal
+from typing import Annotated
 
 from pydantic import BaseModel, Field
+
+# Decimal limits match existing/planned DB columns, turning unsupported precision into rejection.
+Money = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]
+UnitPrice = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=4)]
+Quantity = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=3)]
+VatRate = Annotated[Decimal, Field(ge=0, le=100, max_digits=5, decimal_places=2)]
 
 
 # Nullable fields have no defaults: extraction must emit every key, using null for missing values.
@@ -9,11 +16,11 @@ class InvoiceLine(BaseModel):
     """One row of the invoice table, exactly as printed on the invoice."""
 
     description: str
-    quantity: Decimal = Field(gt=0)
+    quantity: Quantity
     unit: str
-    unit_price: Decimal = Field(ge=0)
-    line_total: Decimal = Field(ge=0)
-    vat_rate: Decimal | None
+    unit_price: UnitPrice
+    line_total: Money
+    vat_rate: VatRate | None
 
 
 class InvoiceExtraction(BaseModel):
@@ -25,7 +32,7 @@ class InvoiceExtraction(BaseModel):
     issue_date: date | None
     due_date: date | None
     currency: str | None = Field(pattern=r"^[A-Z]{3}$")
-    net_total: Decimal = Field(ge=0)
-    vat_total: Decimal = Field(ge=0)
-    gross_total: Decimal = Field(ge=0)
+    net_total: Money
+    vat_total: Money
+    gross_total: Money
     lines: list[InvoiceLine] = Field(min_length=1)
