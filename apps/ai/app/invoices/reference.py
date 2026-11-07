@@ -5,6 +5,7 @@ from uuid import UUID
 import psycopg
 from psycopg.rows import dict_row
 
+from app.invoices.normalize import normalize_vat_number
 from app.invoices.schema import InvoiceExtraction
 
 
@@ -14,6 +15,7 @@ class KnownSupplier:
     name: str
     archived: bool
 
+
 @dataclass
 class KnownPrice:
     product_name: str
@@ -21,18 +23,20 @@ class KnownPrice:
     currency: str
     price: Decimal
 
+
 @dataclass
 class ReferenceData:
     supplier: KnownSupplier | None          # None = VAT number not found for this tenant
-    prices: list[KnownPrice]                # prices of this supplier valid on invoice.issue_date
+    prices: list[KnownPrice]                # empty when issue_date or currency is unknown
 
 
 def load_reference_data(conn: psycopg.Connection, invoice: InvoiceExtraction) -> ReferenceData:
     """Load the supplier and applicable prices through RLS-protected views.
 
     The caller must set app.tenant_id locally in its transaction.
+    Prices are not queried when the invoice date or currency is unknown.
     """
-    vat = "".join((invoice.supplier_vat_number or "").split()).upper()
+    vat = normalize_vat_number(invoice.supplier_vat_number)
     if not vat:
         return ReferenceData(supplier=None, prices=[])
 
@@ -48,6 +52,9 @@ def load_reference_data(conn: psycopg.Connection, invoice: InvoiceExtraction) ->
             return ReferenceData(supplier=None, prices=[])
 
         supplier = KnownSupplier(**supplier_row)
+        if invoice.issue_date is None or invoice.currency is None:
+            return ReferenceData(supplier=supplier, prices=[])
+
         price_rows = cursor.execute(
             """
             SELECT product_name, product_unit, currency, price
