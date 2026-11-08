@@ -2,13 +2,22 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, WithJsonSchema
+
+# Restrict model output to bare numbers: Qwen emitted quantities such as "16.5 l".
+# This changes JSON Schema only; Pydantic still enforces digit, scale and value limits.
+_DECIMAL_JSON_SCHEMA = {
+    "anyOf": [
+        {"type": "number", "minimum": 0},
+        {"type": "string", "pattern": r"^\d+(\.\d+)?$"},
+    ]
+}
 
 # Decimal limits match existing/planned DB columns, turning unsupported precision into rejection.
-Money = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]
-UnitPrice = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=4)]
-Quantity = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=3)]
-VatRate = Annotated[Decimal, Field(ge=0, le=100, max_digits=5, decimal_places=2)]
+Money = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2), WithJsonSchema(_DECIMAL_JSON_SCHEMA)]
+UnitPrice = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=4), WithJsonSchema(_DECIMAL_JSON_SCHEMA)]
+Quantity = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=3), WithJsonSchema(_DECIMAL_JSON_SCHEMA)]
+VatRate = Annotated[Decimal, Field(ge=0, le=100, max_digits=5, decimal_places=2), WithJsonSchema(_DECIMAL_JSON_SCHEMA)]
 
 
 # Nullable fields have no defaults: extraction must emit every key, using null for missing values.

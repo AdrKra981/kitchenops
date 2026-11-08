@@ -7,7 +7,7 @@ import httpx
 from pydantic import ValidationError
 
 from app.config import get_settings
-from app.invoices.llm import INVOICE_SCHEMA, SYSTEM_PROMPT, _build_user_message
+from app.invoices.llm import _build_request
 from app.invoices.pdf_text import extract_visible_text
 from app.invoices.schema import InvoiceExtraction
 
@@ -39,17 +39,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nAttempt {attempt}/{args.repeat}", flush=True)
         response = httpx.post(
             f"{settings.ollama_base_url.rstrip('/')}/api/chat",
-            json={
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": _build_user_message(text)},
-                ],
-                "format": INVOICE_SCHEMA,
-                "stream": False,
-                "think": False,
-                "options": {"temperature": 0, "num_ctx": settings.ollama_num_ctx},
-            },
+            json=_build_request(text, model, settings.ollama_num_ctx),
             timeout=300.0,
         )
         response.raise_for_status()

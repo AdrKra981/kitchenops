@@ -142,3 +142,29 @@ def test_quantity_accepts_trailing_zeros_beyond_decimal_places_limit(invoice):
     validated = InvoiceExtraction.model_validate(data)
 
     assert validated.lines[0].quantity == Decimal("1")
+
+
+@pytest.mark.parametrize("field", ["net_total", "quantity", "unit_price", "vat_rate"])
+def test_decimal_json_schema_has_bare_number_string_pattern(field):
+    schema = InvoiceExtraction.model_json_schema()
+    line_name = schema["properties"]["lines"]["items"]["$ref"].rsplit("/", 1)[-1]
+    properties = schema["properties"] if field == "net_total" else schema["$defs"][line_name]["properties"]
+    branches = properties[field]["anyOf"]
+
+    assert {"type": "number", "minimum": 0} in branches
+    assert {"type": "string", "pattern": r"^\d+(\.\d+)?$"} in branches
+
+
+def test_vat_rate_json_schema_still_allows_null():
+    schema = InvoiceExtraction.model_json_schema()
+    line_name = schema["properties"]["lines"]["items"]["$ref"].rsplit("/", 1)[-1]
+
+    assert {"type": "null"} in schema["$defs"][line_name]["properties"]["vat_rate"]["anyOf"]
+
+
+def test_quantity_with_unit_is_rejected_by_python_validation(invoice):
+    data = invoice.model_dump()
+    data["lines"][0]["quantity"] = "16.5 l"
+
+    with pytest.raises(ValidationError):
+        InvoiceExtraction.model_validate(data)

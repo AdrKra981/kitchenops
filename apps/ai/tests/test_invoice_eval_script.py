@@ -42,7 +42,7 @@ def wrong_but_consistent(truth):
 
 
 def test_correct_extraction_passes_metrics(case, monkeypatch):
-    monkeypatch.setattr(evaluation, "extract_invoice", lambda text, model: ExtractionResult(case.truth, 2.5, 128))
+    monkeypatch.setattr(evaluation, "extract_invoice", lambda text, model: ExtractionResult(case.truth, 2.5, 128, 64))
 
     record = evaluation.evaluate_case(case, "test-model")
 
@@ -53,11 +53,12 @@ def test_correct_extraction_passes_metrics(case, monkeypatch):
     assert record.check_problems == []
     assert classify(record) == "correct_clean"
     assert record.duration_s == 2.5
+    assert record.eval_count == 64
 
 
 def test_detected_error_goes_to_review(case, monkeypatch):
     predicted = case.truth.model_copy(update={"invoice_number": "FABRICATED"})
-    monkeypatch.setattr(evaluation, "extract_invoice", lambda text, model: ExtractionResult(predicted, 1, 10))
+    monkeypatch.setattr(evaluation, "extract_invoice", lambda text, model: ExtractionResult(predicted, 1, 10, 64))
 
     record = evaluation.evaluate_case(case, "test-model")
 
@@ -69,7 +70,7 @@ def test_detected_error_goes_to_review(case, monkeypatch):
 @pytest.mark.parametrize("pdf_warning", [False, True])
 def test_silent_error_requires_no_validation_or_pdf_warning(case, monkeypatch, pdf_warning):
     predicted = wrong_but_consistent(case.truth)
-    monkeypatch.setattr(evaluation, "extract_invoice", lambda text, model: ExtractionResult(predicted, 1, 10))
+    monkeypatch.setattr(evaluation, "extract_invoice", lambda text, model: ExtractionResult(predicted, 1, 10, 64))
     if pdf_warning:
         monkeypatch.setattr(evaluation, "extract_visible_text", lambda path: (
             "IE12345678 INV-001 Salmon", ["page 1: 6 chars dropped (white text)"],
@@ -85,7 +86,7 @@ def test_silent_error_requires_no_validation_or_pdf_warning(case, monkeypatch, p
 
 def test_informational_error_is_excluded_from_main_metrics(case, monkeypatch):
     predicted = case.truth.model_copy(update={"supplier_name": "Other Supplier"})
-    monkeypatch.setattr(evaluation, "extract_invoice", lambda text, model: ExtractionResult(predicted, 1, 10))
+    monkeypatch.setattr(evaluation, "extract_invoice", lambda text, model: ExtractionResult(predicted, 1, 10, 64))
 
     record = evaluation.evaluate_case(case, "test-model")
 
@@ -106,6 +107,7 @@ def test_untrusted_extraction_is_a_failure_but_not_a_silent_error(case, monkeypa
     assert record.decision_errors == []
     assert record.check_problems == ["ExtractionError: Invalid invoice JSON"]
     assert record.duration_s is None
+    assert record.eval_count is None
     assert classify(record) == "invalid_schema"
 
 
@@ -116,7 +118,7 @@ def test_model_warmup_is_excluded_and_metrics_use_all_invoices(case, monkeypatch
         if len(calls) == 1:
             raise ExtractionError("Untrusted warm-up")
         if len(calls) == 2:
-            return ExtractionResult(case.truth, 2, 10)
+            return ExtractionResult(case.truth, 2, 10, 64)
         raise ExtractionError("Invalid JSON")
     monkeypatch.setattr(evaluation, "extract_invoice", extract)
     path = tmp_path / "results.json"
@@ -132,10 +134,13 @@ def test_model_warmup_is_excluded_and_metrics_use_all_invoices(case, monkeypatch
         }
     assert report["summary"]["silent_error"]["k"] == 0
     assert report["summary"]["silent_error"]["n"] == 2
+    assert report["summary"]["eval_count"] == {"n": 1, "median": 64, "max": 64}
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["status"] == "complete"
     assert saved["git_commit"] == "abc123"
     assert saved["dirty"] is True
+    assert saved["results"][0]["eval_count"] == 64
+    assert saved["results"][1]["eval_count"] is None
     assert len(saved["results"]) == 2
 
 
@@ -145,7 +150,7 @@ def test_outage_aborts_all_models_and_saves_partial_run(case, monkeypatch, tmp_p
         calls.append(model)
         if len(calls) == 3:
             raise ExtractionUnavailable("Ollama unavailable")
-        return ExtractionResult(case.truth, 1, 10)
+        return ExtractionResult(case.truth, 1, 10, 64)
     monkeypatch.setattr(evaluation, "extract_invoice", extract)
     monkeypatch.setattr(evaluation, "load_cases", lambda path: [case, case])
     monkeypatch.setattr(evaluation, "OUTPUT_DIR", tmp_path)
@@ -173,7 +178,7 @@ def test_paired_comparison_uses_the_same_invoices(
     def extract(text, model):
         calls.append(model)
         predicted = case.truth if model == "better" else wrong_but_consistent(case.truth)
-        return ExtractionResult(predicted, 1, 10)
+        return ExtractionResult(predicted, 1, 10, 64)
     monkeypatch.setattr(evaluation, "extract_invoice", extract)
     monkeypatch.setattr(evaluation, "load_cases", lambda path: [case, case])
     monkeypatch.setattr(evaluation, "OUTPUT_DIR", tmp_path)

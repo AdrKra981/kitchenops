@@ -8,6 +8,13 @@ def test_wilson_interval_47_of_50():
 def test_wilson_interval_all_correct():
     assert wilson_interval(50, 50) == pytest.approx((0.93, 1.0), abs=0.01)
 
+
+@pytest.mark.parametrize("k", [0, 30])
+def test_wilson_interval_extreme_proportions_stay_in_unit_interval(k):
+    lower, upper = wilson_interval(k, 30)
+
+    assert 0.0 <= lower <= upper <= 1.0
+
 def test_wilson_interval_empty_sample():
     with pytest.raises(ValueError):
         wilson_interval(0, 0)

@@ -90,6 +90,7 @@ def main() -> int:
     print(result.invoice.model_dump_json(indent=2))
     print(f"Duration: {result.duration_s:.3f} s")
     print(f"Prompt tokens: {result.prompt_tokens}")
+    print(f"Generated tokens: {result.eval_count}")
 
     checks = {
         "check_required_fields": check_required_fields(result.invoice),

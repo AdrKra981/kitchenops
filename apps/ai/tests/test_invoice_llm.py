@@ -49,6 +49,7 @@ def response_data():
         "done_reason": "stop",
         "message": {"content": json.dumps(invoice)},
         "prompt_eval_count": 128,
+        "eval_count": 64,
         "total_duration": 2_500_000_000,
     }
 
@@ -78,6 +79,7 @@ def test_valid_response_returns_extraction_result(response_data):
     )
     assert result.duration_s == 2.5
     assert result.prompt_tokens == 128
+    assert result.eval_count == 64
 
 
 def test_invalid_content_json_raises_extraction_error(response_data):
@@ -100,6 +102,27 @@ def test_truncated_response_raises_extraction_error(response_data):
     response_data["done_reason"] = "length"
 
     with pytest.raises(llm.ExtractionError):
+        llm.extract_invoice("Salmon 22.00")
+
+
+@pytest.mark.parametrize("eval_count", [True, -1, 1.5, "64", None])
+def test_invalid_generated_token_count_is_rejected(response_data, eval_count):
+    response_data["eval_count"] = eval_count
+
+    with pytest.raises(llm.ExtractionError, match="invalid generated token count"):
+        llm.extract_invoice("Salmon 22.00")
+
+
+def test_zero_generated_token_count_is_preserved(response_data):
+    response_data["eval_count"] = 0
+
+    assert llm.extract_invoice("Salmon 22.00").eval_count == 0
+
+
+def test_missing_generated_token_count_is_rejected(response_data):
+    del response_data["eval_count"]
+
+    with pytest.raises(llm.ExtractionError, match="missing extraction data or usage metadata"):
         llm.extract_invoice("Salmon 22.00")
 
 
@@ -221,6 +244,7 @@ def test_request_uses_reproducible_options_and_selected_model(fake_http, setting
     assert body["stream"] is False
     assert body["options"]["temperature"] == 0
     assert body["options"]["num_ctx"] == settings.ollama_num_ctx
+    assert body["options"]["num_predict"] == llm.MAX_GENERATED_TOKENS
     assert body["model"] == (settings.ollama_chat_model if model is None else model)
 
 

@@ -20,7 +20,7 @@ def wilson_interval(
     center = (p + z2 / (2 * n)) / denominator
     half = z * sqrt(p * (1 - p) / n + z2 / (4 * n**2)) / denominator
 
-    return center - half, center + half
+    return max(0.0, center - half), min(1.0, center + half)
 
 class PairedDifference(TypedDict):
     fixed: int

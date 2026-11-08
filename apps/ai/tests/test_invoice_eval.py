@@ -14,6 +14,7 @@ def make_record(**changes):
         "informational_errors": [],
         "check_problems": [],
         "duration_s": 1.0,
+        "eval_count": 100,
     }
     return InvoiceRecord(**(values | changes))
 
@@ -34,16 +35,16 @@ def test_classify_each_category(changes, expected):
 
 def test_summarize_counts_metrics_fields_variants_and_times():
     records = [
-        make_record(invoice_id="001", schema_valid=False, duration_s=None,
+        make_record(invoice_id="001", schema_valid=False, duration_s=None, eval_count=None,
                     variant={"narrow_description": True}),
-        make_record(invoice_id="002", informational_errors=["supplier_name", "lines[0].vat_rate"], duration_s=1.0),
-        make_record(invoice_id="003", check_problems=["Missing currency"], duration_s=3.0,
+        make_record(invoice_id="002", informational_errors=["supplier_name", "lines[0].vat_rate"], duration_s=1.0, eval_count=100),
+        make_record(invoice_id="003", check_problems=["Missing currency"], duration_s=3.0, eval_count=200,
                     variant={"narrow_description": True}),
         make_record(invoice_id="004", decision_errors=["net_total", "lines[1].unit_price", "lines[6].unit_price"],
                     informational_errors=["lines[3].vat_rate"],
-                    check_problems=["Total mismatch"], duration_s=5.0,
+                    check_problems=["Total mismatch"], duration_s=5.0, eval_count=300,
                     variant={"narrow_description": True}),
-        make_record(invoice_id="005", decision_errors=["net_total", "lines[0].unit_price"], duration_s=7.0),
+        make_record(invoice_id="005", decision_errors=["net_total", "lines[0].unit_price"], duration_s=7.0, eval_count=400),
     ]
 
     summary = summarize(records)
@@ -64,6 +65,7 @@ def test_summarize_counts_metrics_fields_variants_and_times():
         "incorrect_review": 1, "silent_error": 1,
     }
     assert summary["duration_s"] == {"n": 4, "median": 4.0, "max": 7.0}
+    assert summary["eval_count"] == {"n": 4, "median": 250.0, "max": 400}
     assert summary["catch_rate"] == {
         "k": 1, "n": 2, "rate": 0.5, "wilson_95": wilson_interval(1, 2),
     }
@@ -101,6 +103,16 @@ def test_summarize_handles_missing_and_zero_durations(duration, expected):
     records = [make_record(duration_s=None), make_record(duration_s=duration)]
 
     assert summarize(records)["duration_s"] == expected
+
+
+@pytest.mark.parametrize(
+    ("count", "expected"),
+    [(None, {"n": 0, "median": None, "max": None}), (0, {"n": 1, "median": 0, "max": 0})],
+)
+def test_summarize_handles_missing_and_zero_generated_token_counts(count, expected):
+    records = [make_record(eval_count=None), make_record(eval_count=count)]
+
+    assert summarize(records)["eval_count"] == expected
 
 
 def test_summarize_rejects_empty_sample():

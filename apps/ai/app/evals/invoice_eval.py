@@ -22,6 +22,7 @@ class InvoiceRecord:
     informational_errors: list[str]
     check_problems: list[str]
     duration_s: float | None
+    eval_count: int | None
 
 
 def decision_fields_correct(record: InvoiceRecord) -> bool:
@@ -48,7 +49,7 @@ def _metric(k: int, n: int) -> dict:
 def summarize(records: list[InvoiceRecord]) -> dict:
     """Summarize one model; all records remain in accuracy/review denominators.
 
-    Timings exclude None values. Field counts combine line indices; records retain
+    Timing and token statistics exclude None values. Field counts combine line indices; records retain
     detailed paths. Variant flags are boolean and present in every record.
     Catch rate considers only incorrect schema-valid extractions. Metrics with an
     empty denominator (catch rate or a variant group) are None.
@@ -62,6 +63,7 @@ def summarize(records: list[InvoiceRecord]) -> dict:
     categories = Counter(classify(record) for record in records)
     incorrect_count = categories["incorrect_review"] + categories["silent_error"]
     durations = [record.duration_s for record in records if record.duration_s is not None]
+    token_counts = [record.eval_count for record in records if record.eval_count is not None]
     field_errors = Counter(
         _FIELD_INDEX.sub("[]", field)
         for record in records if record.schema_valid for field in record.decision_errors
@@ -96,6 +98,11 @@ def summarize(records: list[InvoiceRecord]) -> dict:
             "n": len(durations),
             "median": median(durations) if durations else None,
             "max": max(durations) if durations else None,
+        },
+        "eval_count": {
+            "n": len(token_counts),
+            "median": median(token_counts) if token_counts else None,
+            "max": max(token_counts) if token_counts else None,
         },
         "categories": {name: categories[name] for name in CATEGORIES},
         "field_errors": dict(sorted(field_errors.items())),

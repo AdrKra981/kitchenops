@@ -80,7 +80,7 @@ def evaluate_case(case: InvoiceCase, model: str) -> InvoiceRecord:
         return InvoiceRecord(
             model=model, invoice_id=case.path.stem, variant=case.variant, schema_valid=False,
             decision_errors=[], informational_errors=[],
-            check_problems=[*check_problems, f"ExtractionError: {exc}"], duration_s=None,
+            check_problems=[*check_problems, f"ExtractionError: {exc}"], duration_s=None, eval_count=None,
         )
 
     check_problems.extend(check_required_fields(result.invoice))
@@ -95,6 +95,7 @@ def evaluate_case(case: InvoiceCase, model: str) -> InvoiceRecord:
         informational_errors=compare_informational_fields(case.truth, result.invoice),
         check_problems=check_problems,
         duration_s=result.duration_s,
+        eval_count=result.eval_count,
     )
 
 
@@ -164,6 +165,11 @@ def print_summary(report: dict) -> None:
         print(f"  Model time (n={timing['n']}): median {timing['median']:.3f} s, max {timing['max']:.3f} s")
     else:
         print("  Model time: unavailable for rejected extractions")
+    tokens = report["summary"]["eval_count"]
+    if tokens["n"]:
+        print(f"  Generated tokens (n={tokens['n']}): median {tokens['median']}, max {tokens['max']}")
+    else:
+        print("  Generated tokens: unavailable for rejected extractions")
     print(f"  Decision errors by field: {report['summary']['field_errors']}")
     print(f"  Informational errors by field: {report['summary']['informational_field_errors']}")
     for flag, groups in report["summary"]["all_correct_by_variant"].items():
