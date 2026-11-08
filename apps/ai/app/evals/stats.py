@@ -20,7 +20,7 @@ def wilson_interval(
     center = (p + z2 / (2 * n)) / denominator
     half = z * sqrt(p * (1 - p) / n + z2 / (4 * n**2)) / denominator
 
-    return center - half, center + half
+    return max(0.0, center - half), min(1.0, center + half)
 
 class PairedDifference(TypedDict):
     fixed: int
@@ -31,7 +31,9 @@ class PairedDifference(TypedDict):
 def paired_difference(
     a: list[bool], b: list[bool], z: float = 1.96
 ) -> PairedDifference:
-    """Paired comparison of B vs A on the same questions.
+    """Paired comparison of B vs A on the same questions: mean_diff is B minus A.
+
+    fixed counts A=False, B=True; broken counts A=True, B=False.
 
     Note: if all differences are equal (e.g. A and B identical on every question),
     stdev is 0 and the interval collapses to a single point - overconfident for small n.
