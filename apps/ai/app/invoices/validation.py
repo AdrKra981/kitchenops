@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from app.invoices.normalize import normalize_vat_number
+from app.invoices.normalize import normalize_label, normalize_vat_number
 from app.invoices.reference import KnownPrice, ReferenceData
 from app.invoices.schema import InvoiceExtraction
 
@@ -31,7 +31,7 @@ def check_grounding(invoice: InvoiceExtraction, text: str) -> list[str]:
             f"Supplier VAT ID '{invoice.supplier_vat_number}' was not found in the invoice text"
         )
 
-    normalized_text = " ".join(text.casefold().split())
+    normalized_text = normalize_label(text)
     invoice_number = "".join((invoice.invoice_number or "").casefold().split())
     if invoice_number and invoice_number not in normalized_text.replace(" ", ""):
         problems.append(
@@ -39,7 +39,7 @@ def check_grounding(invoice: InvoiceExtraction, text: str) -> list[str]:
         )
 
     for index, line in enumerate(invoice.lines, start=1):
-        description = " ".join(line.description.casefold().split())
+        description = normalize_label(line.description)
         if not description or description not in normalized_text:
             problems.append(
                 f"Line {index} '{line.description}': description was not found in the invoice text"
@@ -119,11 +119,11 @@ def check_against_reference(
 
     prices_by_name: dict[str, list[KnownPrice]] = {}
     for price in ref.prices:
-        prices_by_name.setdefault(price.product_name.casefold(), []).append(price)
+        prices_by_name.setdefault(normalize_label(price.product_name), []).append(price)
 
     for index, line in enumerate(invoice.lines, start=1):
         label = f"Line {index} '{line.description}'"
-        matches = prices_by_name.get(line.description.casefold(), [])
+        matches = prices_by_name.get(normalize_label(line.description), [])
         if not matches:
             problems.append(f"{label}: does not match any product in the price list")
             continue
@@ -132,7 +132,7 @@ def check_against_reference(
             continue
 
         price = matches[0]
-        unit_matches = line.unit.casefold() == price.product_unit.casefold()
+        unit_matches = normalize_label(line.unit) == normalize_label(price.product_unit)
         if not unit_matches:
             problems.append(
                 f"{label}: unit '{line.unit}' does not match price list unit '{price.product_unit}'"

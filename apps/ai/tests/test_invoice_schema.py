@@ -34,6 +34,19 @@ def invoice() -> InvoiceExtraction:
     )
 
 
+@pytest.mark.parametrize("currency", ["eur", "EURO", ""])
+def test_currency_must_be_iso_code_or_null(invoice, currency):
+    payload = invoice.model_dump()
+
+    validated = InvoiceExtraction.model_validate({**payload, "currency": None})
+    assert validated.currency is None
+
+    with pytest.raises(ValidationError) as error:
+        InvoiceExtraction.model_validate({**payload, "currency": currency})
+
+    assert any(problem["loc"] == ("currency",) for problem in error.value.errors())
+
+
 @pytest.mark.parametrize("amount", ["0.1", "436.40"])
 def test_json_number_preserves_decimal_precision(invoice, amount):
     data = invoice.model_dump(mode="json")

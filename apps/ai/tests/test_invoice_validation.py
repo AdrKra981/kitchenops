@@ -2,7 +2,6 @@ from decimal import Decimal
 from uuid import UUID
 
 import pytest
-from pydantic import ValidationError
 
 from app.invoices.reference import KnownPrice, KnownSupplier, ReferenceData
 from app.invoices.schema import InvoiceExtraction
@@ -47,19 +46,6 @@ def invoice() -> InvoiceExtraction:
             ],
         }
     )
-
-
-@pytest.mark.parametrize("currency", ["eur", "EURO", ""])
-def test_currency_must_be_iso_code_or_null(invoice, currency):
-    payload = invoice.model_dump()
-
-    validated = InvoiceExtraction.model_validate({**payload, "currency": None})
-    assert validated.currency is None
-
-    with pytest.raises(ValidationError) as error:
-        InvoiceExtraction.model_validate({**payload, "currency": currency})
-
-    assert any(problem["loc"] == ("currency",) for problem in error.value.errors())
 
 
 def test_consistent_invoice_has_no_problems(invoice):
@@ -167,6 +153,24 @@ def test_uppercase_unit_matches_lowercase_price_list_unit(invoice, reference):
     assert check_against_reference(invoice, reference, Decimal("0.5")) == []
 
 
+@pytest.mark.parametrize(
+    ("description", "product_name"),
+    [
+        ("Salad\ndressing", "Salad dressing"),
+        ("Salad dressing", " SALAD\t DRESSING "),
+    ],
+)
+def test_reference_matching_normalizes_label_whitespace(
+    invoice, reference, description, product_name
+):
+    invoice.lines[0].description = description
+    reference.prices[0].product_name = product_name
+    invoice.lines[0].unit = " KG\n"
+    reference.prices[0].product_unit = " kg "
+
+    assert check_against_reference(invoice, reference, Decimal("0.5")) == []
+
+
 @pytest.mark.parametrize("field", ["invoice_number", "issue_date", "currency"])
 def test_missing_invoice_field_reports_one_problem(invoice, field):
     invoice = InvoiceExtraction.model_validate({**invoice.model_dump(), field: None})
@@ -234,6 +238,12 @@ def test_grounding_normalizes_description_case_and_whitespace(invoice, invoice_t
     text = invoice_text.replace("Salmon fillet fresh", "SALMON \n FILLET\tFRESH")
 
     assert check_grounding(invoice, text) == []
+
+
+def test_grounding_accepts_wrapped_extracted_description(invoice, invoice_text):
+    invoice.lines[0].description = " SALMON\nfillet\tfresh "
+
+    assert check_grounding(invoice, invoice_text) == []
 
 
 def test_grounding_reports_fabricated_vat_number(invoice, invoice_text):
