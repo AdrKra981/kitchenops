@@ -3,17 +3,17 @@
 import argparse
 import json
 import re
+import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from itertools import combinations
 from pathlib import Path
-from statistics import median
-from time import perf_counter
 
 from app.config import get_settings
 from app.evals.invoice_compare import compare_informational_fields, compare_invoice
-from app.evals.stats import paired_difference, wilson_interval
+from app.evals.invoice_eval import InvoiceRecord, decision_fields_correct, summarize
+from app.evals.stats import paired_difference
 from app.invoices.llm import ExtractionError, ExtractionUnavailable, extract_invoice
 from app.invoices.pdf_text import extract_visible_text
 from app.invoices.schema import InvoiceExtraction
@@ -36,6 +36,25 @@ class InvoiceCase:
     variant: dict[str, bool]
 
 
+def git_metadata() -> dict[str, str | bool | None]:
+    """Return provenance; an unavailable Git state is unknown, never assumed clean."""
+    metadata: dict[str, str | bool | None] = {"git_commit": None, "dirty": None}
+    for field, arguments in (
+        ("git_commit", ["rev-parse", "HEAD"]),
+        ("dirty", ["status", "--porcelain"]),
+    ):
+        try:
+            result = subprocess.run(
+                ["git", *arguments], cwd=AI_DIR, capture_output=True, text=True,
+                check=True, timeout=10,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        output = result.stdout.strip()
+        metadata[field] = (output or None) if field == "git_commit" else bool(output)
+    return metadata
+
+
 def load_cases(data_dir: Path) -> list[InvoiceCase]:
     """Validate every truth file and PDF path before making any model requests."""
     cases = []
@@ -51,61 +70,32 @@ def load_cases(data_dir: Path) -> list[InvoiceCase]:
     return cases
 
 
-def evaluate_case(case: InvoiceCase, model: str) -> dict:
-    """Measure the complete pipeline; infrastructure failures propagate unchanged."""
-    started = perf_counter()
+def evaluate_case(case: InvoiceCase, model: str) -> InvoiceRecord:
+    """Run the pipeline and collect evidence; infrastructure failures propagate."""
     text, pdf_warnings = extract_visible_text(case.path)
-    result = None
-    extraction_error = None
-    incorrect_fields = None
-    informational_errors = None
-    checks = None
+    check_problems = [f"PDF: {warning}" for warning in pdf_warnings]
     try:
         result = extract_invoice(text, model=model)
     except ExtractionError as exc:
-        extraction_error = str(exc)
+        return InvoiceRecord(
+            model=model, invoice_id=case.path.stem, variant=case.variant, schema_valid=False,
+            decision_errors=[], informational_errors=[],
+            check_problems=[*check_problems, f"ExtractionError: {exc}"], duration_s=None,
+        )
 
-    if result is not None:
-        incorrect_fields = compare_invoice(case.truth, result.invoice)
-        informational_errors = compare_informational_fields(case.truth, result.invoice)
-        checks = {
-            "check_required_fields": check_required_fields(result.invoice),
-            "check_grounding": check_grounding(result.invoice, text),
-            "check_internal_consistency": check_internal_consistency(result.invoice),
-        }
-    validation_flagged = None if checks is None else any(checks.values())
-    # PDF warnings also trigger review; an untrusted extraction is never a silent error.
-    needs_review = result is None or bool(pdf_warnings) or bool(validation_flagged)
-    return {
-        "model": model,
-        "file": case.path.name,
-        "variant": case.variant,
-        "schema_valid": result is not None,
-        "extraction_error": extraction_error,
-        "incorrect_fields": incorrect_fields,
-        "informational_errors": informational_errors,
-        "all_decision_fields_correct": result is not None and not incorrect_fields,
-        "checks": checks,
-        "validation_flagged": validation_flagged,
-        "pdf_warnings": pdf_warnings,
-        "needs_review": needs_review,
-        "silent_error": bool(incorrect_fields) and not needs_review,
-        "duration_s": perf_counter() - started,
-        "model_duration_s": None if result is None else result.duration_s,
-        "prompt_tokens": None if result is None else result.prompt_tokens,
-    }
-
-
-def summarize(results: list[dict]) -> dict:
-    """Use all attempted invoices as denominators, including rejected extractions."""
-    n = len(results)
-    metrics = {}
-    for name in ("schema_valid", "all_decision_fields_correct", "silent_error"):
-        k = sum(record[name] for record in results)
-        metrics[name] = {"k": k, "n": n, "rate": k / n, "wilson_95": wilson_interval(k, n)}
-    durations = [record["duration_s"] for record in results]
-    metrics["duration_s"] = {"median": median(durations), "max": max(durations)}
-    return metrics
+    check_problems.extend(check_required_fields(result.invoice))
+    check_problems.extend(check_grounding(result.invoice, text))
+    check_problems.extend(check_internal_consistency(result.invoice))
+    return InvoiceRecord(
+        model=model,
+        invoice_id=case.path.stem,
+        variant=case.variant,
+        schema_valid=True,
+        decision_errors=compare_invoice(case.truth, result.invoice),
+        informational_errors=compare_informational_fields(case.truth, result.invoice),
+        check_problems=check_problems,
+        duration_s=result.duration_s,
+    )
 
 
 def save_report(path: Path, report: dict) -> None:
@@ -119,17 +109,19 @@ def run_model(cases: list[InvoiceCase], model: str, path: Path, started_at: str)
     settings = get_settings()  # Configuration errors must not become model failures.
     report = {
         "model": model,
+        **git_metadata(),
         "started_at_utc": started_at,
         "data_dir": str(cases[0].path.parent),
         "expected_count": len(cases),
         "ollama_num_ctx": settings.ollama_num_ctx,
         "status": "running",
         "schema_metric": "Validated and trusted extraction; ExtractionError counts as failure",
-        "timing": "Wall-clock PDF extraction, model request and checks; excludes warm-up",
+        "timing": "Ollama total_duration in seconds; excludes warm-up and rejected extractions",
         "results": [],
         "summary": None,
         "paired_comparisons": [],
     }
+    records: list[InvoiceRecord] = []
     try:
         warmup_text, _ = extract_visible_text(cases[0].path)
         try:
@@ -138,7 +130,9 @@ def run_model(cases: list[InvoiceCase], model: str, path: Path, started_at: str)
             print(f"{model}: warm-up returned an untrusted result; excluded from metrics.")
 
         for index, case in enumerate(cases, start=1):
-            report["results"].append(evaluate_case(case, model))
+            record = evaluate_case(case, model)
+            records.append(record)
+            report["results"].append(asdict(record))
             save_report(path, report)
             print(f"{model}: {index}/{len(cases)} {case.path.name}", flush=True)
     except ExtractionUnavailable as exc:
@@ -148,22 +142,36 @@ def run_model(cases: list[InvoiceCase], model: str, path: Path, started_at: str)
         raise
 
     report["status"] = "complete"
-    report["summary"] = summarize(report["results"])
+    report["summary"] = summarize(records)
     save_report(path, report)
     return report
 
 
 def print_summary(report: dict) -> None:
     print(f"\n{report['model']}")
-    for name in ("schema_valid", "all_decision_fields_correct", "silent_error"):
+    for name in ("schema_valid", "all_decision_fields_correct", "needs_review", "silent_error", "catch_rate"):
         metric = report["summary"][name]
+        if metric is None:
+            print(f"  {name}: n/a (no incorrect schema-valid extractions)")
+            continue
         lower, upper = metric["wilson_95"]
         print(
             f"  {name}: {metric['k']}/{metric['n']} ({metric['rate']:.1%}); "
             f"95% Wilson CI [{lower:.1%}, {upper:.1%}]"
         )
     timing = report["summary"]["duration_s"]
-    print(f"  Pipeline time: median {timing['median']:.3f} s, max {timing['max']:.3f} s")
+    if timing["n"]:
+        print(f"  Model time (n={timing['n']}): median {timing['median']:.3f} s, max {timing['max']:.3f} s")
+    else:
+        print("  Model time: unavailable for rejected extractions")
+    print(f"  Decision errors by field: {report['summary']['field_errors']}")
+    print(f"  Informational errors by field: {report['summary']['informational_field_errors']}")
+    for flag, groups in report["summary"]["all_correct_by_variant"].items():
+        for value, metric in groups.items():
+            if metric is None:
+                print(f"  All correct ({flag}={value}): n/a (0 invoices)")
+                continue
+            print(f"  All correct ({flag}={value}): {metric['k']}/{metric['n']} ({metric['rate']:.1%})")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -197,13 +205,18 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     for first, second in combinations(reports, 2):
+        first_records = [InvoiceRecord(**row) for row in first["results"]]
+        second_records = [InvoiceRecord(**row) for row in second["results"]]
+        if [record.invoice_id for record in first_records] != [record.invoice_id for record in second_records]:
+            raise ValueError("Paired comparisons require the same invoice IDs in the same order")
         difference = paired_difference(
-            [row["all_decision_fields_correct"] for row in first["results"]],
-            [row["all_decision_fields_correct"] for row in second["results"]],
+            [decision_fields_correct(record) for record in first_records],
+            [decision_fields_correct(record) for record in second_records],
         )
         comparison = {
             "first_model": first["model"],
             "second_model": second["model"],
+            "direction": "second_minus_first",
             "n": len(cases),
             **difference,
             "ci_method": "Paired normal approximation; may collapse for constant differences",
