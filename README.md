@@ -39,6 +39,32 @@ docker compose -f infra/docker-compose.yml down -v   # deletes all database data
 docker compose -f infra/docker-compose.yml up -d
 ```
 
+## Running the services locally
+
+Each service in its own terminal, from the repository root.
+
+```powershell
+# 1. Postgres + Ollama (local LLM, GPU)
+docker compose -f infra/docker-compose.yml --profile local-llm up -d
+
+# 2. Laravel API (login, JWT) - Herd, or:
+cd apps/api
+php artisan serve                                   # http://127.0.0.1:8000
+
+# 3. AI service (FastAPI)
+cd apps/ai
+uv run uvicorn app.main:app --port 8001 --reload    # http://127.0.0.1:8001
+```
+
+- Interactive API docs: `http://127.0.0.1:8001/docs` (use **Authorize** with the Bearer token).
+- Get a token: `POST http://127.0.0.1:8000/api/login` with header `Accept: application/json` and body
+  `{"email": "chef@tenant-a.example.com", "password": "testpass"}`.
+- Ask a question: `POST http://127.0.0.1:8001/chat` with `Authorization: Bearer <token>` and body
+  `{"question": "Which cereals containing gluten must be declared as allergens?"}`.
+
+Test users come from `infra/checks/domain-fixtures.sql` (`chef@tenant-a.example.com`, `chef@tenant-b.example.com`).
+Local test password: `<fill in>` (local fixtures only - never a real credential).
+
 ## Database roles
 
 | Role | Used by | Row Level Security |
