@@ -1,3 +1,4 @@
+from app import ollama
 import json
 import re
 from types import SimpleNamespace
@@ -66,7 +67,7 @@ def fake_http(monkeypatch, response_data):
             request=httpx.Request("POST", url),
         )
 
-    monkeypatch.setattr(llm.httpx, "post", post)
+    monkeypatch.setattr("app.ollama.httpx.post", post)
     return requests
 
 
@@ -122,7 +123,7 @@ def test_zero_generated_token_count_is_preserved(response_data):
 def test_missing_generated_token_count_is_rejected(response_data):
     del response_data["eval_count"]
 
-    with pytest.raises(llm.ExtractionError, match="missing extraction data or usage metadata"):
+    with pytest.raises(llm.ExtractionError, match="missing message content or usage metadata"):
         llm.extract_invoice("Salmon 22.00")
 
 
@@ -155,12 +156,13 @@ def test_transport_failure_is_retryable_not_a_review_error(monkeypatch, failure_
     def post(*args, **kwargs):
         raise failure
 
-    monkeypatch.setattr(llm.httpx, "post", post)
+    monkeypatch.setattr("app.ollama.httpx.post", post)
 
     with pytest.raises(llm.ExtractionUnavailable) as error:
         llm.extract_invoice("Salmon 22.00")
 
-    assert error.value.__cause__ is failure
+    assert isinstance(error.value.__cause__, ollama.OllamaUnavailable)
+    assert error.value.__cause__.__cause__ is failure
     assert not isinstance(error.value, llm.ExtractionError)
     assert "UNTRUSTED_DETAILS" not in str(error.value)
 
@@ -172,12 +174,13 @@ def test_server_failure_is_retryable_not_a_review_error(monkeypatch, status_code
         text="UNTRUSTED_DETAILS",
         request=httpx.Request("POST", "http://localhost:11434/api/chat"),
     )
-    monkeypatch.setattr(llm.httpx, "post", lambda *args, **kwargs: response)
+    monkeypatch.setattr("app.ollama.httpx.post", lambda *args, **kwargs: response)
 
     with pytest.raises(llm.ExtractionUnavailable) as error:
         llm.extract_invoice("Salmon 22.00")
 
-    assert isinstance(error.value.__cause__, httpx.HTTPStatusError)
+    assert isinstance(error.value.__cause__, ollama.OllamaUnavailable)
+    assert isinstance(error.value.__cause__.__cause__, httpx.HTTPStatusError)
     assert not isinstance(error.value, llm.ExtractionError)
     assert "UNTRUSTED_DETAILS" not in str(error.value)
 
@@ -189,7 +192,7 @@ def test_client_http_error_propagates_without_wrapping(monkeypatch, status_code)
         text="UNTRUSTED_DETAILS",
         request=httpx.Request("POST", "http://localhost:11434/api/chat"),
     )
-    monkeypatch.setattr(llm.httpx, "post", lambda *args, **kwargs: response)
+    monkeypatch.setattr("app.ollama.httpx.post", lambda *args, **kwargs: response)
 
     with pytest.raises(httpx.HTTPStatusError) as error:
         llm.extract_invoice("Salmon 22.00")
