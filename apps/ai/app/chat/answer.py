@@ -19,12 +19,13 @@ class ChatError(Exception):
     """Ollama returned an unreliable response"""
 
 
-@dataclass 
+@dataclass
 class ChatSource:
     number: int
     title: str
     source_url: str | None
     scope: str
+
 
 @dataclass
 class ChatAnswer:
