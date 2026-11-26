@@ -51,6 +51,7 @@ def check_grounding(invoice: InvoiceExtraction, text: str) -> list[str]:
 def check_internal_consistency(invoice: InvoiceExtraction) -> list[str]:
     """Return human-readable problems with line amounts and invoice totals.
 
+    Skip the VAT total check if any invoice line has no VAT rate.
     Messages contain untrusted invoice text: escape them when displaying and never pass them to an LLM.
     """
     problems: list[str] = []
@@ -78,6 +79,19 @@ def check_internal_consistency(invoice: InvoiceExtraction) -> list[str]:
             f"(difference: {difference}, tolerance: {total_tolerance})"
         )
 
+    if all(line.vat_rate is not None for line in invoice.lines):
+        expected_vat = sum(
+            (line.line_total * line.vat_rate / 100 for line in invoice.lines),
+            Decimal("0"),
+        )
+        difference = abs(expected_vat - invoice.vat_total)
+        if difference > total_tolerance:
+            problems.append(
+                f"VAT calculated from invoice lines is {expected_vat:.2f}, "
+                f"but vat_total is {invoice.vat_total} "
+                f"(difference: {difference}, tolerance: {total_tolerance})"
+            )
+
     expected_gross = invoice.net_total + invoice.vat_total
     difference = abs(expected_gross - invoice.gross_total)
     if difference > total_tolerance:
@@ -95,10 +109,10 @@ def check_against_reference(
     ref: ReferenceData,
     price_tolerance_pct: Decimal,
 ) -> list[str]:
-    """Check supplier and invoice lines against prices valid on the invoice date.
+    """Check the supplier and compare invoice lines with VAT rates and prices.
 
-    Missing invoice fields are reported by check_required_fields; price checks
-    are skipped when issue_date or currency is unknown.
+    VAT checks require the issue date. Price checks also require the currency.
+    Report missing reference VAT rates once, and only if a line specifies a rate.
 
     Messages contain untrusted invoice text: escape them when displaying and never pass them to an LLM.
     """
@@ -114,7 +128,23 @@ def check_against_reference(
     if ref.supplier.archived:
         problems.append(f"Supplier '{ref.supplier.name}' is archived")
 
-    if invoice.issue_date is None or invoice.currency is None:
+    if invoice.issue_date is None:
+        return problems
+
+    country = ref.supplier.country_code
+    if not ref.vat_rates:
+        if any(line.vat_rate is not None for line in invoice.lines):
+            problems.append(f"No VAT rates known for {country} on {invoice.issue_date}")
+    else:
+        valid_rates = ", ".join(f"{rate}%" for rate in sorted(ref.vat_rates))
+        for index, line in enumerate(invoice.lines, start=1):
+            if line.vat_rate is not None and line.vat_rate not in ref.vat_rates:
+                problems.append(
+                    f"Line {index} '{line.description}': VAT rate {line.vat_rate}% is not valid for {country} "
+                    f"on {invoice.issue_date}. Valid rates: {valid_rates}"
+                )
+
+    if invoice.currency is None:
         return problems
 
     prices_by_name: dict[str, list[KnownPrice]] = {}

@@ -52,6 +52,60 @@ def test_consistent_invoice_has_no_problems(invoice):
     assert check_internal_consistency(invoice) == []
 
 
+@pytest.mark.parametrize("vat_total", ["23.00", "22.98"])
+def test_vat_total_on_one_hundred_at_23_percent(invoice, vat_total):
+    line = invoice.lines[0]
+    invoice.lines = [line]
+    line.quantity = Decimal("1")
+    line.unit_price = line.line_total = Decimal("100")
+    line.vat_rate = Decimal("23")
+    invoice.vat_total = Decimal(vat_total)
+    invoice.gross_total = invoice.net_total + invoice.vat_total
+
+    problems = check_internal_consistency(invoice)
+
+    if vat_total == "23.00":
+        assert problems == []
+    else:
+        assert len(problems) == 1
+        assert "VAT calculated from invoice lines is 23.00, but vat_total is 22.98" in problems[0]
+
+
+@pytest.mark.parametrize("vat_total", ["2.70", "2.68", "2.72"])
+def test_vat_total_within_line_count_tolerance_is_accepted(invoice, vat_total):
+    invoice.lines[0].vat_rate = Decimal("13.5")
+    invoice.lines[1].vat_rate = Decimal("0")
+    invoice.vat_total = Decimal(vat_total)
+    invoice.gross_total = invoice.net_total + invoice.vat_total
+
+    assert check_internal_consistency(invoice) == []
+
+
+def test_vat_total_is_rounded_only_for_display(invoice):
+    invoice.lines[0].unit_price = Decimal("10.01")
+    invoice.lines[0].line_total = Decimal("20.02")
+    invoice.lines[0].vat_rate = Decimal("13.5")
+    invoice.lines[1].vat_rate = Decimal("23")
+    invoice.net_total = Decimal("100.02")
+    invoice.vat_total = Decimal("21.08")
+    invoice.gross_total = invoice.net_total + invoice.vat_total
+
+    problems = check_internal_consistency(invoice)
+
+    assert len(problems) == 1
+    assert "VAT calculated from invoice lines is 21.10, but vat_total is 21.08" in problems[0]
+
+
+def test_missing_line_rate_skips_vat_total_but_still_checks_gross(invoice):
+    invoice.lines[0].vat_rate = Decimal("13.5")
+    invoice.gross_total += Decimal("1")
+
+    problems = check_internal_consistency(invoice)
+
+    assert len(problems) == 1
+    assert "gross_total" in problems[0]
+
+
 def test_incorrect_line_value_reports_one_problem_with_description(invoice):
     invoice.lines[1].unit_price = Decimal("17.00")
 
@@ -90,7 +144,7 @@ def test_two_different_errors_report_two_problems(invoice):
 def reference() -> ReferenceData:
     return ReferenceData(
         supplier=KnownSupplier(UUID(int=1), "Example Supplier", archived=False, country_code="IE"),
-        vat_rates=set(),
+        vat_rates={Decimal("0"), Decimal("13.5"), Decimal("23")},
         prices=[
             KnownPrice("Salmon fillet fresh", "kg", "EUR", Decimal("10.00")),
             KnownPrice("Cod fillet", "kg", "EUR", Decimal("16.00")),
@@ -98,8 +152,51 @@ def reference() -> ReferenceData:
     )
 
 
-def test_known_supplier_and_matching_prices_have_no_problems(invoice, reference):
+def test_irish_rates_accept_13_5_percent(invoice, reference):
+    reference.vat_rates.update({Decimal("4.8"), Decimal("9")})
+    invoice.lines[0].vat_rate = Decimal("13.50")
     assert check_against_reference(invoice, reference, Decimal("0.5")) == []
+
+
+def test_maltese_rates_reject_13_5_percent_and_skip_line_without_rate(invoice, reference):
+    reference.supplier.country_code = "MT"
+    reference.vat_rates = {Decimal(rate) for rate in ("0", "5", "7", "12", "18")}
+    invoice.lines[0].vat_rate = None
+    invoice.lines[1].vat_rate = Decimal("13.5")
+
+    assert check_against_reference(invoice, reference, Decimal("0.5")) == [
+        "Line 2 'Cod fillet': VAT rate 13.5% is not valid for MT on 2026-11-07. "
+        "Valid rates: 0%, 5%, 7%, 12%, 18%"
+    ]
+
+
+def test_no_reference_vat_rates_with_no_line_rates_has_no_problem(invoice, reference):
+    reference.vat_rates.clear()
+
+    assert check_against_reference(invoice, reference, Decimal("0.5")) == []
+
+
+@pytest.mark.parametrize("first_rate", [None, Decimal("23")])
+def test_no_reference_vat_rates_reports_one_invoice_problem(invoice, reference, first_rate):
+    reference.vat_rates.clear()
+    invoice.lines[0].vat_rate = first_rate
+    invoice.lines[1].vat_rate = Decimal("0")
+
+    assert check_against_reference(invoice, reference, Decimal("0.5")) == [
+        "No VAT rates known for IE on 2026-11-07"
+    ]
+
+
+def test_invalid_line_vat_rates_reported_without_currency(invoice, reference):
+    invoice.currency = None
+    reference.vat_rates.remove(Decimal("0"))
+    invoice.lines[0].vat_rate = Decimal("0")
+    invoice.lines[1].vat_rate = Decimal("19")
+
+    assert check_against_reference(invoice, reference, Decimal("0.5")) == [
+        "Line 1 'Salmon fillet fresh': VAT rate 0% is not valid for IE on 2026-11-07. Valid rates: 13.5%, 23%",
+        "Line 2 'Cod fillet': VAT rate 19% is not valid for IE on 2026-11-07. Valid rates: 13.5%, 23%",
+    ]
 
 
 def test_missing_vat_id_stops_further_checks(invoice, reference):
