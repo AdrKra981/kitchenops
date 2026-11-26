@@ -14,7 +14,12 @@ INVOICE_SEED = 20261108
 START = date(2026, 1, 1)
 END = date(2026, 4, 30)
 CENT = Decimal("0.01")
-VAT_RATES = (Decimal("0"), Decimal("13.5"), Decimal("23"))
+# The insert_reference_vat_rates_for_ie_and_mt migration is the source of truth.
+# data-gen runs without the database, so update this subset when those rates change.
+VAT_RATES_BY_COUNTRY = {
+    "IE": (Decimal("0"), Decimal("13.5"), Decimal("23")),
+    "MT": (Decimal("0"), Decimal("5"), Decimal("18")),
+}
 
 
 @dataclass
@@ -82,7 +87,8 @@ def build_invoices(
             eu_number_format=bool(rng.random() < 0.2),
             narrow_description=bool(rng.random() < 0.2),
         )
-        vat_rate = VAT_RATES[int(rng.integers(len(VAT_RATES)))]
+        country_rates = VAT_RATES_BY_COUNTRY[supplier.country_code]
+        vat_rate = country_rates[int(rng.integers(len(country_rates)))]
         offers = offers_by_supplier[supplier.id]
         # Sample 1-8 distinct products, capped by the supplier's available offers.
         line_count = int(rng.integers(1, min(8, len(offers)) + 1))

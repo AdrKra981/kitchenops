@@ -39,6 +39,24 @@ def test_invoice_amounts_are_consistent(many_invoices):
         assert invoice.gross_total == invoice.net_total + invoice.vat_total
 
 
+def test_line_vat_rates_are_valid_for_supplier_country(many_invoices):
+    valid_rates = {
+        "IE": {Decimal(rate) for rate in ("0", "4.8", "9", "13.5", "23")},
+        "MT": {Decimal(rate) for rate in ("0", "5", "7", "12", "18")},
+    }
+    supplier_countries = {
+        supplier.vat_number: supplier.country_code for supplier in build_catalog().suppliers
+    }
+    seen_countries = set()
+    for invoice, _ in many_invoices:
+        country = supplier_countries[invoice.supplier_vat_number]
+        seen_countries.add(country)
+        for line in invoice.lines:
+            assert line.vat_rate in valid_rates[country], (invoice.supplier_name, line.vat_rate)
+
+    assert seen_countries == {"IE", "MT"}
+
+
 def test_line_descriptions_come_from_catalog(many_invoices):
     product_names = {product.name for product in build_catalog().products}
     for invoice, _ in many_invoices:
