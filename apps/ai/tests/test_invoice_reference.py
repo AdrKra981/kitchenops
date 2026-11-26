@@ -104,6 +104,9 @@ def test_loads_synthetic_salmon_price_for_invoice_date(
     assert ref.supplier is not None
     assert ref.supplier.id == SUPPLIER_ID
     assert ref.supplier.name == "Atlantic Sea Foods"
+    assert ref.vat_rates == {
+        Decimal("23"), Decimal("13.5"), Decimal("9"), Decimal("4.8"), Decimal("0"),
+    }
     salmon_prices = [price for price in ref.prices if price.product_name == "Salmon"]
     assert len(salmon_prices) == 1
     assert salmon_prices[0].price == expected_price
@@ -121,26 +124,33 @@ def test_missing_date_or_currency_keeps_supplier_without_prices(
     cursor = conn.cursor.return_value.__enter__.return_value
     queries = []
 
-    def supplier_only_query(query, params):
-        assert "FROM v_invoice_suppliers" in query, "Price query must not run without date or currency"
-        assert params == ("IE12345678",)
+    def reference_query(query, params):
         queries.append(query)
+        if "FROM v_invoice_vat_rates" in query:
+            assert issue_date is not None
+            assert params == ("IE", issue_date)
+            return SimpleNamespace(fetchall=lambda: [{"rate": Decimal("13.50")}] * 2)
+        assert "FROM v_invoice_suppliers" in query
+        assert params == ("IE12345678",)
         return SimpleNamespace(
             fetchone=lambda: {
                 "id": SUPPLIER_ID,
                 "name": "Atlantic Sea Foods",
                 "archived": False,
+                "country_code": "IE",
             }
         )
 
-    monkeypatch.setattr(cursor, "execute", supplier_only_query)
+    monkeypatch.setattr(cursor, "execute", reference_query)
 
     ref = load_reference_data(conn, invoice)
 
     assert ref.supplier is not None
     assert ref.supplier.id == SUPPLIER_ID
     assert ref.prices == []
-    assert len(queries) == 1
+    assert ref.vat_rates == ({Decimal("13.50")} if issue_date else set())
+    assert len(queries) == (2 if issue_date else 1)
+    assert all("v_invoice_supplier_prices" not in query for query in queries)
 
 
 @pytest.mark.parametrize(

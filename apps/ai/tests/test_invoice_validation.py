@@ -89,7 +89,8 @@ def test_two_different_errors_report_two_problems(invoice):
 @pytest.fixture
 def reference() -> ReferenceData:
     return ReferenceData(
-        supplier=KnownSupplier(UUID(int=1), "Example Supplier", archived=False),
+        supplier=KnownSupplier(UUID(int=1), "Example Supplier", archived=False, country_code="IE"),
+        vat_rates=set(),
         prices=[
             KnownPrice("Salmon fillet fresh", "kg", "EUR", Decimal("10.00")),
             KnownPrice("Cod fillet", "kg", "EUR", Decimal("16.00")),
@@ -113,7 +114,7 @@ def test_missing_vat_id_stops_further_checks(invoice, reference):
 
 
 def test_unknown_supplier_reports_one_problem(invoice):
-    reference = ReferenceData(supplier=None, prices=[])
+    reference = ReferenceData(supplier=None, prices=[], vat_rates=set())
 
     problems = check_against_reference(invoice, reference, Decimal("0.5"))
 
