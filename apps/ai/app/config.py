@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     ollama_embed_model: str = "qwen3-embedding:0.6b"
     ollama_chat_model: OllamaModelName = "qwen3.5:9b"
     ollama_num_ctx: int = Field(default=8192, gt=CONTEXT_MARGIN_TOKENS)
+    agent_database_url: str
 
 
 @lru_cache

@@ -16,6 +16,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in infra/.env}
       AI_DB_PASSWORD: ${AI_DB_PASSWORD:?set AI_DB_PASSWORD in infra/.env}
       SEEDER_DB_PASSWORD: ${SEEDER_DB_PASSWORD:?set SEEDER_DB_PASSWORD in infra/.env}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD:?set AGENT_DB_PASSWORD in infra/.env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:

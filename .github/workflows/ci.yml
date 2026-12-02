@@ -21,6 +21,7 @@ jobs:
       APP_DB_PASSWORD: ci-app
       AI_DB_PASSWORD: ci-ai
       SEEDER_DB_PASSWORD: ci-seeder
+      AGENT_DB_PASSWORD: ci-agent
       COMPOSE: docker compose -f infra/docker-compose.yml
 
     steps:
@@ -37,6 +38,7 @@ jobs:
             "APP_DB_PASSWORD=$APP_DB_PASSWORD" \
             "AI_DB_PASSWORD=$AI_DB_PASSWORD" \
             "SEEDER_DB_PASSWORD=$SEEDER_DB_PASSWORD" \
+            "AGENT_DB_PASSWORD=$AGENT_DB_PASSWORD" \
             > infra/.env
 
       - name: Start Postgres and wait for healthcheck
@@ -79,6 +81,7 @@ jobs:
         working-directory: apps/ai
         env:
           DATABASE_URL: postgresql://ai_readonly:${{ env.AI_DB_PASSWORD }}@127.0.0.1:5432/${{ env.POSTGRES_DB }}
+          AGENT_DATABASE_URL: postgresql://kitchenops_agent:${{ env.AGENT_DB_PASSWORD }}@127.0.0.1:5432/${{ env.POSTGRES_DB }}
         run: uv run --locked pytest -v
 
       - name: Postgres logs on failure
