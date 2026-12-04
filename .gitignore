@@ -32,5 +32,7 @@ apps/ai/docs-local/*
 apps/ai/eval-results/
 
 .pytest-tmp/
+.pytest-tmp*/
+
 
 KitchenOps testing
