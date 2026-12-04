@@ -70,6 +70,15 @@ jobs:
       - name: Load domain fixtures
         run: $COMPOSE exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /checks/domain-fixtures.sql
 
+      - name: Run API tests
+        working-directory: apps/api
+        env:
+          REQUIRE_PGSQL_TESTS: '1'
+          TEST_DB_DATABASE: ${{ env.POSTGRES_DB }}
+          TEST_DB_USERNAME: kitchenops_app
+          TEST_DB_PASSWORD: ${{ env.APP_DB_PASSWORD }}
+        run: php artisan test
+
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
 
