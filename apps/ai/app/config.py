@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     ollama_chat_model: OllamaModelName = "qwen3.5:9b"
     ollama_num_ctx: int = Field(default=8192, gt=CONTEXT_MARGIN_TOKENS)
     agent_database_url: str
+    api_base_url: str = "http://127.0.0.1:8000"
+    api_timeout_seconds: float = Field(default=10.0, gt=0)
+    api_max_attempts: int = Field(default=3, ge=1, le=5)
 
 
 @lru_cache
