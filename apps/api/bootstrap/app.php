@@ -12,8 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['ai.service' => \App\Http\Middleware\VerifyAiServiceToken::class]);
-        $middleware->alias(['auth.user' => \App\Http\Middleware\VerifyUserToken::class]);
+        $middleware->alias([
+            'ai.service' => \App\Http\Middleware\VerifyAiServiceToken::class,
+            'auth.user'  => \App\Http\Middleware\VerifyUserToken::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

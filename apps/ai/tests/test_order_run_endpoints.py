@@ -45,7 +45,9 @@ def test_failed_run_can_be_retried_and_decided_only_by_its_tenant(monkeypatch, r
         missing = http.post(f"{root}/{uuid4()}/{action}", headers=headers, json=payload)
         assert hidden.status_code == missing.status_code == 404
         assert hidden.json() == missing.json()
-    assert http.post(f"{run}/decision", headers=headers, json=decision).status_code == 409
+    blocked = http.post(f"{run}/decision", headers=headers, json=decision)
+    assert blocked.status_code == 409
+    assert blocked.json()["detail"]["code"] == "not_awaiting_approval"
     resumed = http.post(f"{run}/retry", headers=headers)
     assert resumed.status_code == 200
     assert resumed.json() == {
@@ -59,6 +61,8 @@ def test_failed_run_can_be_retried_and_decided_only_by_its_tenant(monkeypatch, r
     assert finished.status_code == 200 and finished.json()["status"] == "rejected"
     snapshot = graph.get_state({"configurable": {"thread_id": thread_id}})
     assert snapshot.values["decision"] == {"approved": False, "decided_by": "manager"}
-    assert http.post(f"{run}/decision", headers=headers, json=decision).status_code == 409
+    finished_again = http.post(f"{run}/decision", headers=headers, json=decision)
+    assert finished_again.status_code == 409
+    assert finished_again.json()["detail"]["code"] == "run_finished"
     assert http.post(f"{run}/retry", headers=headers).status_code == 409
     assert calls == [thread_id, thread_id]

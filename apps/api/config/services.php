@@ -34,5 +34,9 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'ai' => [
+        'base_url' => env('AI_SERVICE_URL', 'http://127.0.0.1:8001'),
+        'timeout'  => (int) env('AI_SERVICE_TIMEOUT', 10),
+    ]
 
 ];
