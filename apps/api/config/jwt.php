@@ -9,4 +9,10 @@ return [
     'ai_issuer'          => env('AI_SERVICE_ISSUER', 'kitchenops-ai'),
     'ai_audience'        => env('AI_SERVICE_AUDIENCE', 'kitchenops-api'),
     'leeway'             => (int) env('JWT_LEEWAY', 5),
+    'public_key_path' => storage_path(env('JWT_PUBLIC_KEY_PATH', 'keys/jwt-public.pem')),
+    'audiences'       => array_values(array_filter(array_map(
+        'trim',
+        explode(',', env('JWT_AUDIENCES', 'kitchenops-api,kitchenops-ai'))
+    ))),
+    'api_audience'    => env('JWT_API_AUDIENCE', 'kitchenops-api'),
 ];
