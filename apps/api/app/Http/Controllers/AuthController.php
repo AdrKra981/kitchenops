@@ -44,7 +44,7 @@ class AuthController extends Controller
 
         $payload = [
             'iss'       => config('jwt.issuer'),
-            'aud'       => config('jwt.audience'),
+            'aud'       => config('jwt.audiences'),
             'sub'       => (string) $user->id,
             'tenant_id' => (string) $user->tenant_id,
             'iat'       => $now,

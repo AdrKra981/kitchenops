@@ -138,8 +138,10 @@ def decide_order_run(
 ) -> OrderRunResponse:
     config = {"configurable": {"thread_id": thread_id}}
     snapshot = _tenant_snapshot(graph, config, principal)
+    if not snapshot.next:
+        raise HTTPException(409, detail={"code": "run_finished", "message": "Order run has finished."})
     if snapshot.next != ("approval",) or not snapshot.interrupts:
-        raise HTTPException(409, detail="Order run is not awaiting approval.")
+        raise HTTPException(409, detail={"code": "not_awaiting_approval", "message": "Order run is not awaiting approval."})
     decision = ApprovalDecision(approved=body.approved, decided_by=principal.user_id)
     return _invoke_run(thread_id, graph, config, resume_command(decision))
 
