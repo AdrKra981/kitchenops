@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from functools import lru_cache
 import logging
 import uuid
@@ -11,6 +12,12 @@ from app.config import Settings, get_settings
 logger = logging.getLogger(__name__)
 
 security = HTTPBearer()
+
+
+@dataclass(frozen=True)
+class Principal:
+    tenant_id: uuid.UUID
+    user_id: str
 
 
 def _unauthorized() -> HTTPException:
@@ -34,14 +41,11 @@ def get_public_key() -> str:
     return key_path.read_text(encoding="utf-8")
 
 
-def get_tenant_id(
+def get_principal(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     settings: Settings = Depends(get_settings),
-) -> uuid.UUID:
-    """Validate incoming JWT token and extract the tenant UUID.
-
-    Raises HTTP 401 on any JWT decode/validation error or malformed tenant_id.
-    """
+) -> Principal:
+    """Return the tenant and user identified by a verified JWT."""
     token = credentials.credentials
     public_key = get_public_key()
 
@@ -59,7 +63,20 @@ def get_tenant_id(
         raise _unauthorized() from exc
 
     try:
-        return uuid.UUID(str(payload["tenant_id"]))
+        tenant_id = uuid.UUID(str(payload["tenant_id"]))
     except (ValueError, TypeError) as exc:
         logger.warning("Invalid tenant_id in JWT payload: %s", exc)
         raise _unauthorized() from exc
+
+    user_id = payload["sub"]
+    if not isinstance(user_id, str) or not user_id.strip():
+        logger.warning("Invalid sub in JWT payload")
+        raise _unauthorized()
+    return Principal(tenant_id=tenant_id, user_id=user_id)
+
+
+def get_tenant_id(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    settings: Settings = Depends(get_settings),
+) -> uuid.UUID:
+    return get_principal(credentials, settings).tenant_id
