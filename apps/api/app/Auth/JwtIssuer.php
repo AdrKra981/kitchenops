@@ -18,8 +18,14 @@ class JwtIssuer
         return $ttl;
     }
 
-    public function issue(string $userId, string $tenantId, array $scopes, array $extraClaims = []): string
-    {
+    public function issue(
+        string $userId,
+        string $tenantId,
+        array $scopes,
+        array $extraClaims = [],
+        ?int $ttlSeconds = null,
+        ?int $issuedAt = null,
+    ): string {
         if (!Str::isUuid($userId) || !Str::isUuid($tenantId)) {
             throw new InvalidArgumentException('User ID and tenant ID must be UUIDs.');
         }
@@ -36,7 +42,12 @@ class JwtIssuer
         if (!is_array($audiences) || !in_array(config('jwt.api_audience'), $audiences, true)) {
             throw new \RuntimeException('JWT_AUDIENCES must include JWT_API_AUDIENCE.');
         }
-        $now = time();
+        $maxTtl = $this->ttl();
+        $ttlSeconds ??= $maxTtl;
+        if ($ttlSeconds <= 0 || $ttlSeconds > $maxTtl) {
+            throw new InvalidArgumentException('JWT lifetime must be positive and must not exceed JWT_TTL.');
+        }
+        $now = $issuedAt ?? now()->timestamp;
 
         $payload = [
             'iss'       => config('jwt.issuer'),
@@ -45,7 +56,7 @@ class JwtIssuer
             'tenant_id' => (string) $tenantId,
             'iat'       => $now,
             'nbf'       => $now,
-            'exp'       => $now + $this->ttl(),
+            'exp'       => $now + $ttlSeconds,
             'scope'     => implode(' ', $scopes),
         ];
 
