@@ -2,14 +2,14 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from fastapi import Depends, FastAPI, HTTPException, status, Request
 
-from app.auth import Principal, get_principal, get_public_key, get_tenant_id
+from app.auth import Principal, get_public_key, require_scope
 from app.chat.answer import ChatAnswer, ChatError, ChatUnavailable, answer_question
 from app.chat.schemas import ChatRequest, ChatResponse
 from app.db import fetch_stock_levels, pool
@@ -49,17 +49,17 @@ def health_check() -> dict[str, str]:
 
 
 @app.get("/stock")
-def get_stock(tenant_id: UUID = Depends(get_tenant_id)) -> list[dict[str, Any]]:
-    return fetch_stock_levels(tenant_id)
+def get_stock(principal: Principal = Depends(require_scope("stock:read"))) -> list[dict[str, Any]]:
+    return fetch_stock_levels(principal.tenant_id)
 
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(
     request: ChatRequest,
-    tenant_id: UUID = Depends(get_tenant_id),
+    principal: Principal = Depends(require_scope("documents:read")),
 ) -> ChatAnswer:
     try:
-        return answer_question(tenant_id, request.question)
+        return answer_question(principal.tenant_id, request.question)
     except ChatUnavailable as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -112,7 +112,7 @@ def _tenant_snapshot(graph, config, principal: Principal):
 
 @app.post("/agent/order-runs")
 def start_order_run(
-    body: StartOrderRunRequest, principal: Principal = Depends(get_principal), graph=Depends(get_order_graph),
+    body: StartOrderRunRequest, principal: Principal = Depends(require_scope("orders:propose")), graph=Depends(get_order_graph),
 ) -> OrderRunResponse:
     thread_id = str(uuid4())
     config = {"configurable": {"thread_id": thread_id}}
@@ -133,13 +133,17 @@ def start_order_run(
 
 @app.post("/agent/order-runs/{thread_id}/decision")
 def decide_order_run(
-    thread_id: str, body: DecisionRequest, principal: Principal = Depends(get_principal),
+    thread_id: str, body: DecisionRequest, principal: Principal = Depends(require_scope("orders:approve")),
     graph=Depends(get_order_graph),
 ) -> OrderRunResponse:
     config = {"configurable": {"thread_id": thread_id}}
     snapshot = _tenant_snapshot(graph, config, principal)
     if not snapshot.next:
-        raise HTTPException(409, detail={"code": "run_finished", "message": "Order run has finished."})
+        raise HTTPException(409, detail={
+            "code": "run_finished",
+            "message": "Order run has finished.",
+            "result": snapshot.values.get("result"),
+        })
     if snapshot.next != ("approval",) or not snapshot.interrupts:
         raise HTTPException(409, detail={"code": "not_awaiting_approval", "message": "Order run is not awaiting approval."})
     decision = ApprovalDecision(approved=body.approved, decided_by=principal.user_id)
@@ -148,7 +152,7 @@ def decide_order_run(
 
 @app.post("/agent/order-runs/{thread_id}/retry")
 def retry_order_run(
-    thread_id: str, principal: Principal = Depends(get_principal), graph=Depends(get_order_graph),
+    thread_id: str, principal: Principal = Depends(require_scope("orders:propose")), graph=Depends(get_order_graph),
 ) -> OrderRunResponse:
     config = {"configurable": {"thread_id": thread_id}}
     snapshot = _tenant_snapshot(graph, config, principal)

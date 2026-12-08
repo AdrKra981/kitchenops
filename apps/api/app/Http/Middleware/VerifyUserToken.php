@@ -62,6 +62,10 @@ class VerifyUserToken
 
         $request->attributes->set('tenant_id', $claims->tenant_id);
         $request->attributes->set('user_id', $claims->sub);
+        $scopes = is_string($claims->scope ?? null)
+            ? array_values(array_filter(explode(' ', $claims->scope)))
+            : [];
+        $request->attributes->set('scopes', $scopes);
 
         return $next($request);
     }

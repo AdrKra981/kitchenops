@@ -2,6 +2,7 @@
 
 namespace Tests\Postgres;
 
+use App\Auth\Scopes;
 use Firebase\JWT\JWT;
 use Illuminate\Http\Client\Request as OutgoingRequest;
 use Illuminate\Support\Facades\DB;
@@ -128,7 +129,7 @@ class AgentRunDecisionEndpointTest extends TestCase
         return $id;
     }
 
-    private function userToken(string $tenantId, string $userId): string
+    private function userToken(string $tenantId, string $userId, array $scopes = Scopes::ALL): string
     {
         $now = time();
 
@@ -137,6 +138,7 @@ class AgentRunDecisionEndpointTest extends TestCase
             'aud' => ['kitchenops-api', 'kitchenops-ai'],
             'sub' => $userId,
             'tenant_id' => $tenantId,
+            'scope' => implode(' ', $scopes),
             'iat' => $now,
             'nbf' => $now,
             'exp' => $now + 900,
@@ -270,5 +272,17 @@ class AgentRunDecisionEndpointTest extends TestCase
     public function test_requires_a_user_token(): void
     {
         $this->postJson("/api/agent-runs/{$this->thread}/decision", ['approved' => true])->assertUnauthorized();
+    }
+
+    public function test_personal_access_token_jwt_cannot_approve(): void
+    {
+        $token = $this->userToken(self::TENANT_A, self::USER_A, Scopes::PERSONAL_TOKEN);
+
+        $this->postJson("/api/agent-runs/{$this->thread}/decision", ['approved' => true], ['Authorization' => "Bearer {$token}"])
+            ->assertForbidden()
+            ->assertHeader('WWW-Authenticate', 'Bearer error="insufficient_scope", scope="orders:approve"');
+
+        $this->assertSame(['pending_approval'], $this->statuses());
+        Http::assertNothingSent();
     }
 }

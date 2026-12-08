@@ -11,6 +11,10 @@ from app.config import get_settings
 
 TENANT_A = uuid.UUID("00000000-0000-0000-0000-00000000000a")
 TENANT_B = uuid.UUID("00000000-0000-0000-0000-00000000000b")
+# A login token carries every scope (Laravel Scopes::ALL); tests override "scope" to narrow it.
+LOGIN_SCOPES = "stock:read documents:read orders:propose orders:approve tokens:manage"
+# Pass as an override value to leave a claim out of the token, e.g. make_token(TENANT_A, scope=DROP).
+DROP = object()
 
 
 @pytest.fixture(scope="session")
@@ -55,8 +59,10 @@ def make_token(rsa_keys):
             "tenant_id": str(tenant_id),
             "iat": now,
             "exp": now + timedelta(minutes=5),
+            "scope": LOGIN_SCOPES,
             **overrides,
         }
+        payload = {key: value for key, value in payload.items() if value is not DROP}
         return jwt.encode(payload, rsa_keys["private"], algorithm="RS256")
 
     return _make

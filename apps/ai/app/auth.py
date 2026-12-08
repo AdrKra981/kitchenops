@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 import logging
@@ -18,6 +19,7 @@ security = HTTPBearer()
 class Principal:
     tenant_id: uuid.UUID
     user_id: str
+    scopes: frozenset[str]
 
 
 def _unauthorized() -> HTTPException:
@@ -72,11 +74,19 @@ def get_principal(
     if not isinstance(user_id, str) or not user_id.strip():
         logger.warning("Invalid sub in JWT payload")
         raise _unauthorized()
-    return Principal(tenant_id=tenant_id, user_id=user_id)
+    scope = payload.get("scope", "")
+    scopes = frozenset(filter(None, scope.split(" "))) if isinstance(scope, str) else frozenset()
+    return Principal(tenant_id=tenant_id, user_id=user_id, scopes=scopes)
 
 
-def get_tenant_id(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-    settings: Settings = Depends(get_settings),
-) -> uuid.UUID:
-    return get_principal(credentials, settings).tenant_id
+def require_scope(scope: str) -> Callable[..., Principal]:
+    def check_scope(principal: Principal = Depends(get_principal)) -> Principal:
+        if scope not in principal.scopes:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient scope",
+                headers={"WWW-Authenticate": f'Bearer error="insufficient_scope", scope="{scope}"'},
+            )
+        return principal
+
+    return check_scope

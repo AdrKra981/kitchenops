@@ -15,8 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'ai.service' => \App\Http\Middleware\VerifyAiServiceToken::class,
             'auth.user'  => \App\Http\Middleware\VerifyUserToken::class,
+            'scope'      => \App\Http\Middleware\RequireScope::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->shouldRenderJsonWhen(
+            fn (\Illuminate\Http\Request $request, \Throwable $e) => $request->is('api/*') || $request->expectsJson()
+        );
     })->create();
