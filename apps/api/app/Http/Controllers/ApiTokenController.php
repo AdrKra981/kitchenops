@@ -19,7 +19,6 @@ class ApiTokenController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $this->authorizeManagement($request);
         $data = $request->validate([
             'name' => ['required', 'string', 'min:1', 'max:100'],
             'scopes' => ['required', 'array', 'min:1'],
@@ -55,7 +54,6 @@ class ApiTokenController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $this->authorizeManagement($request);
         return $this->inTenantTransaction($request, function ($userId) {
             $rows = DB::select(
                 'SELECT id, name, token_prefix, scopes, expires_at, last_used_at, revoked_at
@@ -72,7 +70,6 @@ class ApiTokenController extends Controller
 
     public function destroy(Request $request, string $id): Response
     {
-        $this->authorizeManagement($request);
         abort_unless(Str::isUuid($id), 404);
 
         return $this->inTenantTransaction($request, function ($userId) use ($id) {
@@ -87,11 +84,6 @@ class ApiTokenController extends Controller
 
             return response()->noContent();
         });
-    }
-
-    private function authorizeManagement(Request $request): void
-    {
-        abort_unless(in_array('tokens:manage', $request->attributes->get('scopes', []), true), 403);
     }
 
     private function inTenantTransaction(Request $request, callable $operation): JsonResponse|Response

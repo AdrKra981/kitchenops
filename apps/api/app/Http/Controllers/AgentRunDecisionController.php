@@ -83,7 +83,11 @@ class AgentRunDecisionController extends Controller
             return false;
         }
         $code = $response->json('detail.code');
-        if ($response->ok() || ($response->status() === 409 && $code === 'run_finished')) {
+        if ($response->ok()) {
+            return true;
+        }
+        $result = $response->json('detail.result');
+        if ($response->status() === 409 && $code === 'run_finished' && $result === ($approved ? 'approved' : 'rejected')) {
             return true;
         }
 
@@ -91,6 +95,7 @@ class AgentRunDecisionController extends Controller
             'thread_id' => $threadId,
             'http_status' => $response->status(),
             'code' => $code,
+            'ai_result' => $result,
         ]);
         return false;
     }

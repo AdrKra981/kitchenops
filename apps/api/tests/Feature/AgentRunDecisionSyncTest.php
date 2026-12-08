@@ -19,7 +19,8 @@ class AgentRunDecisionSyncTest extends TestCase
     {
         return [
             [200, null, true, null],
-            [409, 'run_finished', true, null],
+            [409, 'run_finished', true, null, 'rejected'],
+            [409, 'run_finished', false, 'error', 'approved'],
             [409, 'not_awaiting_approval', false, 'error'],
             [409, null, false, 'error'],
             [404, null, false, 'error'],
@@ -30,8 +31,9 @@ class AgentRunDecisionSyncTest extends TestCase
     }
 
     #[DataProvider('responses')]
-    public function test_returns_committed_decision_after_sync_attempt(?int $status, ?string $code, bool $synced, ?string $level): void
-    {
+    public function test_returns_committed_decision_after_sync_attempt(
+        ?int $status, ?string $code, bool $synced, ?string $level, ?string $result = null
+    ): void {
         $threadId = (string) Str::uuid();
         $ids = [(string) Str::uuid(), (string) Str::uuid()];
         $request = Request::create('/', 'POST', ['approved' => false]);
@@ -40,14 +42,18 @@ class AgentRunDecisionSyncTest extends TestCase
         DB::shouldReceive('transaction')->once()->andReturn($ids);
         $logs = new TestHandler();
         Log::channel()->getLogger()->pushHandler($logs);
-        Http::fake(function ($outgoing) use ($threadId, $status, $code) {
+        Http::fake(function ($outgoing) use ($threadId, $status, $code, $result) {
             $this->assertStringEndsWith("/agent/order-runs/{$threadId}/decision", $outgoing->url());
             $this->assertTrue($outgoing->hasHeader('Authorization', 'Bearer test-token'));
             $this->assertSame(['approved' => false], $outgoing->data());
             if ($status === null) {
                 throw new ConnectionException('Connection failed');
             }
-            return Http::response(['detail' => ['code' => $code]], $status);
+            $detail = ['code' => $code];
+            if ($result !== null) {
+                $detail['result'] = $result;
+            }
+            return Http::response(['detail' => $detail], $status);
         });
 
         $response = (new AgentRunDecisionController)($request, $threadId);

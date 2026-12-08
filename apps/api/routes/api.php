@@ -9,10 +9,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1,login');
 Route::post('/tokens/exchange', [ApiTokenController::class, 'exchange'])->middleware('throttle:30,1,pat-exchange');
-Route::middleware('auth.user')->group(function () {
+Route::middleware(['auth.user', 'scope:tokens:manage'])->group(function () {
     Route::post('/tokens', [ApiTokenController::class, 'store']);
     Route::get('/tokens', [ApiTokenController::class, 'index']);
     Route::delete('/tokens/{id}', [ApiTokenController::class, 'destroy']);
 });
 Route::post('/agent/purchase-orders', [AgentPurchaseOrderController::class, 'store'])->middleware('ai.service');
-Route::post('/agent-runs/{threadId}/decision', AgentRunDecisionController::class)->middleware('auth.user');
+Route::post('/agent-runs/{threadId}/decision', AgentRunDecisionController::class)
+    ->middleware(['auth.user', 'scope:orders:approve']);
