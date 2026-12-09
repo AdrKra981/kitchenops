@@ -93,6 +93,14 @@ jobs:
           AGENT_DATABASE_URL: postgresql://kitchenops_agent:${{ env.AGENT_DB_PASSWORD }}@127.0.0.1:5432/${{ env.POSTGRES_DB }}
         run: uv run --locked pytest -v
 
+      - name: Install MCP server dependencies
+        working-directory: apps/mcp
+        run: uv sync --locked
+
+      - name: Run MCP server tests
+        working-directory: apps/mcp
+        run: uv run --locked pytest -v
+
       - name: Postgres logs on failure
         if: failure()
         run: $COMPOSE logs --no-color --tail 200 postgres
