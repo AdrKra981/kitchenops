@@ -1,5 +1,7 @@
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+import anyio
+import json
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, closing
 from datetime import date
 from typing import Any
 from uuid import uuid4
@@ -8,10 +10,12 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from fastapi import Depends, FastAPI, HTTPException, status, Request
+from fastapi.responses import StreamingResponse
 
 from app.auth import Principal, get_public_key, require_scope
-from app.chat.answer import ChatAnswer, ChatError, ChatUnavailable, answer_question
+from app.chat.answer import ChatAnswer, ChatError, ChatUnavailable, answer_question, stream_answer
 from app.chat.schemas import ChatRequest, ChatResponse
+from app.retrieval.search import search_chunks
 from app.db import fetch_stock_levels, pool
 from app.agent.api_client import ApiAuthError, ApiConflict, ApiResponseError, ApiUnavailable
 from app.agent.graph import ApprovalDecision, OrderAgentState, build_graph, resume_command
@@ -42,6 +46,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="KitchenOps AI", lifespan=lifespan)
 
+def _sse(events: Iterator[dict]) -> Iterator[str]:
+    with closing(events):
+        for event in events:
+            yield f"event: {event['event']}\ndata: {json.dumps(event['data'], ensure_ascii=False)}\n\n"
 
 @app.get("/health")
 def health_check() -> dict[str, str]:
@@ -70,6 +78,34 @@ def chat(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Chat could not provide a reliable answer.",
         ) from exc
+
+async def _close_on_disconnect(chunks: Iterator[str], request: Request) -> AsyncIterator[str]:
+    sent = 0
+    try:
+        while not await request.is_disconnected():
+            chunk = await anyio.to_thread.run_sync(next, chunks, None)
+            if chunk is None:
+                break
+            sent += 1
+            yield chunk
+    finally:
+        with anyio.CancelScope(shield=True):
+            await anyio.to_thread.run_sync(chunks.close)
+
+@app.post("/chat/stream", response_class=StreamingResponse)
+def chat_stream(
+    request: ChatRequest,
+    http_request: Request,
+    principal: Principal = Depends(require_scope("documents:read")),
+) -> StreamingResponse:
+    chunks = search_chunks(principal.tenant_id, request.question)
+
+    events = stream_answer(request.question, chunks)
+    return StreamingResponse(
+        _close_on_disconnect(_sse(events), http_request),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 def get_order_graph(request: Request):

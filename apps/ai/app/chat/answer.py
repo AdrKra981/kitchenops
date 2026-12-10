@@ -1,4 +1,7 @@
-from dataclasses import dataclass
+import logging
+from collections.abc import Iterator
+from contextlib import closing
+from dataclasses import asdict, dataclass
 from uuid import UUID
 
 from app.chat.citations import extract_citations
@@ -59,7 +62,12 @@ def answer_question(tenant_id: UUID, question: str) -> ChatAnswer:
     except ollama.OllamaResponseError as exc:
         raise ChatError(str(exc)) from exc
 
-    valid, invalid = extract_citations(response.content, len(chunks))
+    sources, warning = _cited_sources(response.content, chunks)
+    return ChatAnswer(answer=response.content, sources=sources, warning=warning)
+
+
+def _cited_sources(content: str, chunks: list[dict]) -> tuple[list[ChatSource], str | None]:
+    valid, invalid = extract_citations(content, len(chunks))
     sources = []
     for number in valid:
         chunk = chunks[number - 1]
@@ -70,8 +78,37 @@ def answer_question(tenant_id: UUID, question: str) -> ChatAnswer:
             scope=chunk["scope"],
         ))
 
-    return ChatAnswer(
-        answer=response.content,
-        sources=sources,
-        warning=CITATION_WARNING if invalid or not valid else None
-    )
+    warning = CITATION_WARNING if invalid or not valid else None
+    return sources, warning
+
+
+def stream_answer(question: str, chunks: list[dict]) -> Iterator[dict]:
+    if not chunks:
+        yield {"event": "done", "data": {"answer": NO_DOCUMENTS_ANSWER, "sources": [], "warning": None}}
+        return
+
+    messages = build_chat_messages(question, chunks)
+    settings = get_settings()
+    try:
+        with closing(ollama.chat_stream(
+            messages,
+            base_url=settings.ollama_base_url,
+            model=settings.ollama_chat_model,
+            num_ctx=settings.ollama_num_ctx,
+        )) as pieces:
+            for piece in pieces:
+                if isinstance(piece, str):
+                    yield {"event": "token", "data": {"text": piece}}
+                else:
+                    sources, warning = _cited_sources(piece.content, chunks)
+                    yield {
+                        "event": "done",
+                        "data": {
+                            "answer": piece.content,
+                            "sources": [asdict(source) for source in sources],
+                            "warning": warning,
+                        },
+                    }
+                    return
+    except (ollama.OllamaUnavailable, ollama.OllamaResponseError):
+        yield {"event": "error", "data": {"message": "Chat could not complete the answer."}}
