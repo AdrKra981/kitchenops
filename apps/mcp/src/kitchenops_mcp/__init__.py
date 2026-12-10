@@ -1,0 +1,1 @@
+"""KitchenOps MCP integration."""
