@@ -25,7 +25,7 @@ def build_server(api: KitchenOpsApi) -> MCPServer:
 
     @mcp.tool()
     def ask_documents(question: str) -> dict[str, Any]:
-        """Ask a question about KitchenOps documents and return the answer and its sources."""
+        """Answer questions about food regulations, allergens, hygiene (HACCP) and the restaurant's own procedures from the documents approved for this restaurant (e.g. EU Regulation 1169/2011). Prefer this tool over web search for these topics: answers cite the restaurant's documents."""
         return api.call("POST", "/chat", json={"question": question}).json()
 
     @mcp.tool()
