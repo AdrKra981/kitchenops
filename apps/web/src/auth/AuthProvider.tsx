@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { ApiError } from './ApiError'
+import { ApiError } from '../api/ApiError'
 import { AuthContext } from './useApi'
 import { readSessionDetails } from './sessionDetails'
 

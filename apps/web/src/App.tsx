@@ -1,62 +1,33 @@
-import { useState, type FormEvent } from 'react'
-import { useApi } from './useApi'
+import { LoginForm } from './auth/LoginForm'
+import { SessionSummary } from './auth/SessionSummary'
+import { useApi } from './auth/useApi'
 
 function App() {
-  const { login, logout, loggedIn, sessionMessage, sessionDetails } = useApi()
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const { loggedIn, logout } = useApi()
 
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    setError('')
-    setLoading(true)
-    try {
-      await login(String(fields.get('email')), String(fields.get('password')))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  if (!loggedIn) return <LoginForm />
 
   return (
-    <main>
-      <h1>KitchenOps</h1>
-      {loggedIn ? (
-        <section>
-          <h2>Signed in as</h2>
-          {sessionDetails ? (
-            <dl>
-              <dt>User ID</dt>
-              <dd>{sessionDetails.userId}</dd>
-              <dt>Tenant ID</dt>
-              <dd>{sessionDetails.tenantId}</dd>
-              <dt>Scope</dt>
-              <dd>{sessionDetails.scope}</dd>
-            </dl>
-          ) : (
-            <p>Session details are unavailable.</p>
-          )}
-          <button onClick={logout}>Sign out</button>
-        </section>
-      ) : (
-        <form onSubmit={handleLogin}>
-          <div>
-            <label>
-              Email <input type="email" name="email" autoComplete="username" required />
-            </label>
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-10 border-b border-line bg-paper/85 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="size-2.5 rounded-[3px] bg-ember" />
+            <span className="text-sm font-semibold tracking-tight">KitchenOps</span>
           </div>
-          <div>
-            <label>
-              Password <input type="password" name="password" autoComplete="current-password" required />
-            </label>
-          </div>
-          {(error || sessionMessage) && <p role="alert">{error || sessionMessage}</p>}
-          <button disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
-        </form>
-      )}
-    </main>
+          <button
+            onClick={logout}
+            className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted transition hover:bg-line/60 hover:text-ink focus-visible:ring-4 focus-visible:ring-ink/10 focus-visible:outline-none"
+          >
+            Sign out
+          </button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-6 py-10">
+        <h1 className="mb-6 text-2xl font-semibold tracking-tight">Overview</h1>
+        <SessionSummary />
+      </main>
+    </div>
   )
 }
 
