@@ -37,22 +37,24 @@ export function RunsPage({ notices, onNotice }: Props) {
   }, [apiFetch, revision])
 
   return (
-    <>
-      <div role="status">
+    <div className="space-y-6">
+      <div role="status" className="space-y-3 empty:hidden">
         {Object.entries(notices).map(([id, notice]) => (
           <RunNotice key={id} threadId={id} notice={notice}
             onChange={next => onNotice(id, next, notice)} onDismiss={() => onNotice(id, null)} />
         ))}
       </div>
-      {error && <p role="alert">{error} <button onClick={refresh}>Retry</button></p>}
-      {!error && runs === null && <p>Loading runs…</p>}
-      {runs?.length === 0 && <p>Nothing waiting for approval.</p>}
+      {error && <p role="alert" className="flex items-center justify-between gap-4 rounded-lg border border-line border-l-2 border-l-ember bg-white px-5 py-4 text-sm">{error} <button onClick={refresh} className="h-8 rounded-md px-2.5 text-[13px] font-medium text-muted ring-1 ring-line transition hover:bg-line/50 hover:text-ink focus-visible:ring-4 focus-visible:ring-ink/10 focus-visible:outline-none disabled:opacity-50">Retry</button></p>}
+      {!error && runs === null && <p className="rounded-lg border border-line bg-white px-5 py-10 text-center text-sm text-muted">Loading runs…</p>}
+      {runs?.length === 0 && (
+        <p className="rounded-lg border border-dashed border-line px-5 py-12 text-center text-sm text-muted">Nothing waiting for approval.</p>
+      )}
       {runs?.map(run => (
         <RunCard key={run.thread_id} run={run} onComplete={notice => {
           onNotice(run.thread_id, notice)
           refresh()
         }} />
       ))}
-    </>
+    </div>
   )
 }
