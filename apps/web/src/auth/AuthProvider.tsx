@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const body = await response.json().catch(() => null)
     const message = body?.message ?? body?.detail
     const errorMessage = typeof message === 'string' ? message : `Request failed (HTTP ${response.status}).`
-    throw new ApiError(response.status, errorMessage)
+    throw new ApiError(response.status, errorMessage, body)
   }, [token])
 
   const login = useCallback(async (email: string, password: string) => {
