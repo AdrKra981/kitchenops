@@ -2,9 +2,9 @@
 
 In production, serve `index.html` for direct visits to `/`, `/tokens`, and `/runs`. Route `/api/*` requests to Laravel and `/ai/*` requests to the AI service.
 
-Panel przechowuje token w stanie Reacta. Odświeżenie strony wymaga ponownego logowania.
-Każdy ekran może wywołać `useApi()`, żeby wysłać żądanie przez `apiFetch` i odczytać wspólną sesję z `AuthProvider`.
-Dług techniczny obejmuje przeniesienie sesji do ciasteczka `HttpOnly` i dodanie ochrony CSRF w Laravelu.
+The dashboard stores the token in React state. Users must sign in again after refreshing the page.
+Each screen can call `useApi()` to send requests through `apiFetch` and access the shared session from `AuthProvider`.
+Moving the session to an `HttpOnly` cookie and adding CSRF protection in Laravel are still on the technical debt backlog.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
