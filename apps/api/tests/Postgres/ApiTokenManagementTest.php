@@ -12,7 +12,8 @@ use Tests\TestCase;
 
 /**
  * Creating, listing and revoking personal access tokens (ADR-015) as kitchenops_app under RLS.
- * Fixture users: ...d1 in tenant A; a second tenant-A user is inserted per test. Each test is rolled back.
+ * The database is shared with local development, so the fixture user may own real tokens (e.g. from MCP testing):
+ * each test acts as a fresh tenant-A user and inserts a second one as a colleague. Each test is rolled back.
  */
 class ApiTokenManagementTest extends TestCase
 {
@@ -20,13 +21,14 @@ class ApiTokenManagementTest extends TestCase
 
     private const TENANT_A = '00000000-0000-0000-0000-00000000000a';
     private const TENANT_B = '00000000-0000-0000-0000-00000000000b';
-    private const USER_A = '00000000-0000-0000-0000-0000000000d1';
     private const USER_B = '00000000-0000-0000-0000-0000000000d2';
     private const MAX_ACTIVE = 10;
+    private const ISO_UTC = '/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\z/';
 
     private static ?string $userPrivateKey = null;
     private string $userPublicKeyPath;
     private bool $pgsqlReady = false;
+    private string $me;
     private string $colleague;
 
     protected function setUp(): void
@@ -56,13 +58,21 @@ class ApiTokenManagementTest extends TestCase
         ]);
 
         DB::select("SELECT set_config('app.tenant_id', ?, true)", [self::TENANT_A]);
-        $this->colleague = (string) Str::uuid();
+        $this->me = $this->insertUser('Me');
+        $this->colleague = $this->insertUser('Colleague');
+    }
+
+    private function insertUser(string $name): string
+    {
+        $id = (string) Str::uuid();
         DB::table('users')->insert([
-            'id' => $this->colleague,
-            'name' => 'Colleague',
-            'email' => "colleague-{$this->colleague}@tenant-a.example.com",
+            'id' => $id,
+            'name' => $name,
+            'email' => strtolower($name) . "-{$id}@tenant-a.example.com",
             'password' => bcrypt('irrelevant'),
         ]);
+
+        return $id;
     }
 
     protected function tearDown(): void
@@ -77,8 +87,9 @@ class ApiTokenManagementTest extends TestCase
         parent::tearDown();
     }
 
-    private function jwt(string $userId = self::USER_A, string $tenantId = self::TENANT_A, array $scopes = Scopes::ALL): string
+    private function jwt(?string $userId = null, string $tenantId = self::TENANT_A, array $scopes = Scopes::ALL): string
     {
+        $userId ??= $this->me;
         $now = time();
 
         return JWT::encode([
@@ -114,10 +125,11 @@ class ApiTokenManagementTest extends TestCase
         $token = $response->json('token');
         $this->assertMatchesRegularExpression('/\Akops_[0-9a-f]{64}\z/', $token);
         $this->assertSame(substr($token, 0, 12), $response->json('token_prefix'));
+        $this->assertMatchesRegularExpression(self::ISO_UTC, $response->json('expires_at'));
 
         $row = $this->storedRow($response->json('id'));
         $this->assertSame(hash('sha256', $token), $row->token_hash);
-        $this->assertSame(self::USER_A, $row->user_id);
+        $this->assertSame($this->me, $row->user_id);
         $this->assertStringNotContainsString($token, json_encode($row));
     }
 
@@ -141,6 +153,9 @@ class ApiTokenManagementTest extends TestCase
         $this->assertArrayNotHasKey('token_hash', $list[0]);
         $this->assertArrayNotHasKey('token', $list[0]);
         $this->assertNotContains($theirs, array_column($list, 'id'));
+        $this->assertMatchesRegularExpression(self::ISO_UTC, $list[0]['expires_at']);
+        $this->assertNull($list[0]['last_used_at']);
+        $this->assertNull($list[0]['revoked_at']);
     }
 
     public function test_revoke_is_idempotent(): void
@@ -153,6 +168,9 @@ class ApiTokenManagementTest extends TestCase
 
         $this->assertNotNull($revokedAt);
         $this->assertSame($revokedAt, $this->storedRow($id)->revoked_at);
+
+        $listed = $this->getJson('/api/tokens', $this->auth())->assertOk()->json('0.revoked_at');
+        $this->assertMatchesRegularExpression(self::ISO_UTC, $listed);
     }
 
     public function test_colleague_token_looks_like_it_does_not_exist(): void
@@ -200,7 +218,7 @@ class ApiTokenManagementTest extends TestCase
     {
         $now = time();
         $legacy = JWT::encode([
-            'iss' => 'kitchenops-api', 'aud' => ['kitchenops-api'], 'sub' => self::USER_A, 'tenant_id' => self::TENANT_A,
+            'iss' => 'kitchenops-api', 'aud' => ['kitchenops-api'], 'sub' => $this->me, 'tenant_id' => self::TENANT_A,
             'iat' => $now, 'nbf' => $now, 'exp' => $now + 900,
         ], self::$userPrivateKey, 'RS256');
 

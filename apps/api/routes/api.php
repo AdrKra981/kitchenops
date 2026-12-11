@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AgentPurchaseOrderController;
 use App\Http\Controllers\AgentRunDecisionController;
+use App\Http\Controllers\PendingAgentRunsController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -16,4 +17,6 @@ Route::middleware(['auth.user', 'scope:tokens:manage'])->group(function () {
 });
 Route::post('/agent/purchase-orders', [AgentPurchaseOrderController::class, 'store'])->middleware('ai.service');
 Route::post('/agent-runs/{threadId}/decision', AgentRunDecisionController::class)
+    ->middleware(['auth.user', 'scope:orders:approve']);
+Route::get('/agent-runs/pending', PendingAgentRunsController::class)
     ->middleware(['auth.user', 'scope:orders:approve']);
