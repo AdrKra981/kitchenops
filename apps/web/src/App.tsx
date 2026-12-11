@@ -1,11 +1,18 @@
+import { useState } from 'react'
 import { LoginForm } from './auth/LoginForm'
 import { SessionSummary } from './auth/SessionSummary'
 import { useApi } from './auth/useApi'
+import { TokensPage } from './features/tokens/TokensPage'
 
 function App() {
-  const { loggedIn, logout } = useApi()
+  const { loggedIn } = useApi()
+  return loggedIn ? <Dashboard /> : <LoginForm />
+}
 
-  if (!loggedIn) return <LoginForm />
+function Dashboard() {
+  const { logout } = useApi()
+  const [page, setPage] = useState<'Overview' | 'Tokens'>('Overview')
+  const [newToken, setNewToken] = useState('')
 
   return (
     <div className="min-h-screen">
@@ -24,8 +31,12 @@ function App() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-10">
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight">Overview</h1>
-        <SessionSummary />
+        <nav aria-label="Main navigation">
+          <button aria-pressed={page === 'Overview'} onClick={() => setPage('Overview')}>Overview</button>
+          <button aria-pressed={page === 'Tokens'} onClick={() => setPage('Tokens')}>Tokens</button>
+        </nav>
+        <h1 className="mb-6 text-2xl font-semibold tracking-tight">{page}</h1>
+        {page === 'Overview' ? <SessionSummary /> : <TokensPage newToken={newToken} setNewToken={setNewToken} />}
       </main>
     </div>
   )
