@@ -179,7 +179,9 @@ class PendingAgentRunsTest extends TestCase
 
         $this->assertNotNull($run);
         $this->assertFalse($run['has_decided_orders']);
+        $this->assertSame('2000-01-01T00:00:00Z', $run['created_at']);
         $this->assertTrue(array_is_list($run['orders']));
+        $this->assertSame(['2000-01-01T00:00:00Z', '2000-01-01T00:00:01Z'], array_column($run['orders'], 'created_at'));
         $this->assertSame([$fishOrder, $vegOrder], array_column($run['orders'], 'id'));
 
         [$first, $second] = $run['orders'];

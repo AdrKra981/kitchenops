@@ -23,6 +23,7 @@ class ApiTokenManagementTest extends TestCase
     private const TENANT_B = '00000000-0000-0000-0000-00000000000b';
     private const USER_B = '00000000-0000-0000-0000-0000000000d2';
     private const MAX_ACTIVE = 10;
+    private const ISO_UTC = '/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\z/';
 
     private static ?string $userPrivateKey = null;
     private string $userPublicKeyPath;
@@ -124,6 +125,7 @@ class ApiTokenManagementTest extends TestCase
         $token = $response->json('token');
         $this->assertMatchesRegularExpression('/\Akops_[0-9a-f]{64}\z/', $token);
         $this->assertSame(substr($token, 0, 12), $response->json('token_prefix'));
+        $this->assertMatchesRegularExpression(self::ISO_UTC, $response->json('expires_at'));
 
         $row = $this->storedRow($response->json('id'));
         $this->assertSame(hash('sha256', $token), $row->token_hash);
@@ -151,6 +153,9 @@ class ApiTokenManagementTest extends TestCase
         $this->assertArrayNotHasKey('token_hash', $list[0]);
         $this->assertArrayNotHasKey('token', $list[0]);
         $this->assertNotContains($theirs, array_column($list, 'id'));
+        $this->assertMatchesRegularExpression(self::ISO_UTC, $list[0]['expires_at']);
+        $this->assertNull($list[0]['last_used_at']);
+        $this->assertNull($list[0]['revoked_at']);
     }
 
     public function test_revoke_is_idempotent(): void
@@ -163,6 +168,9 @@ class ApiTokenManagementTest extends TestCase
 
         $this->assertNotNull($revokedAt);
         $this->assertSame($revokedAt, $this->storedRow($id)->revoked_at);
+
+        $listed = $this->getJson('/api/tokens', $this->auth())->assertOk()->json('0.revoked_at');
+        $this->assertMatchesRegularExpression(self::ISO_UTC, $listed);
     }
 
     public function test_colleague_token_looks_like_it_does_not_exist(): void

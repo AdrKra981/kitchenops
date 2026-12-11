@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Auth\JwtIssuer;
 use App\Auth\Scopes;
+use App\Support\Timestamp;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,8 @@ class ApiTokenController extends Controller
                     '{' . implode(',', $scopes) . '}', $data['expires_in_days'] ?? 30]
             );
 
+            $row->expires_at = Timestamp::toUtcIso8601($row->expires_at);
+
             return response()->json([...((array) $row), 'scopes' => $scopes, 'token' => $token], 201);
         });
     }
@@ -62,6 +65,9 @@ class ApiTokenController extends Controller
             );
             foreach ($rows as $row) {
                 $row->scopes = explode(',', trim($row->scopes, '{}'));
+                $row->expires_at = Timestamp::toUtcIso8601($row->expires_at);
+                $row->last_used_at = Timestamp::toUtcIso8601($row->last_used_at);
+                $row->revoked_at = Timestamp::toUtcIso8601($row->revoked_at);
             }
 
             return response()->json($rows);

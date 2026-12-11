@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Timestamp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -67,11 +68,13 @@ class PendingAgentRunsController extends Controller
                 ->groupBy('purchase_order_id');
 
             foreach ($orders as $order) {
+                $order->created_at = Timestamp::toUtcIso8601($order->created_at);
                 $order->lines = $linesByOrder->get($order->id, []);
             }
 
             $ordersByThread = $orders->groupBy('thread_id');
             foreach ($runs as $run) {
+                $run->created_at = Timestamp::toUtcIso8601($run->created_at);
                 $runOrders = $ordersByThread->get($run->thread_id, collect());
                 $run->orders = $runOrders;
                 $run->has_decided_orders = $runOrders->contains(fn ($order) => $order->status !== 'pending_approval');
