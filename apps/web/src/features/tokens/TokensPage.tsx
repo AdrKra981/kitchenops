@@ -36,15 +36,17 @@ export function TokensPage({ newToken, setNewToken }: Props) {
   }, [apiFetch, revision])
 
   return (
-    <>
+    <div className="space-y-6">
       {newToken && <NewTokenNotice key={newToken} token={newToken} onClose={() => setNewToken('')} />}
       <CreateTokenForm onCreated={token => {
         setNewToken(token)
         refresh()
       }} />
-      <h2>Your tokens</h2>
-      {error ? <p role="alert">{error} <button onClick={refresh}>Retry</button></p>
-        : tokens ? <TokenList tokens={tokens} onRevoked={refresh} /> : <p>Loading tokens…</p>}
-    </>
+      <section className="rounded-lg border border-line bg-white">
+        <h2 className="border-b border-line px-5 py-4 text-[15px] font-semibold tracking-tight">Your tokens</h2>
+        {error ? <p role="alert" className="flex items-center justify-between gap-4 px-5 py-4 text-sm">{error} <button onClick={refresh} className="h-8 rounded-md px-2.5 text-[13px] font-medium text-muted ring-1 ring-line transition hover:bg-line/50 hover:text-ink focus-visible:ring-4 focus-visible:ring-ink/10 focus-visible:outline-none disabled:opacity-50">Retry</button></p>
+          : tokens ? <TokenList tokens={tokens} onRevoked={refresh} /> : <p className="px-5 py-8 text-center text-sm text-muted">Loading tokens…</p>}
+      </section>
+    </div>
   )
 }
