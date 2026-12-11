@@ -5,6 +5,7 @@ import { SessionSummary } from './auth/SessionSummary'
 import { useApi } from './auth/useApi'
 import { TokensPage } from './features/tokens/TokensPage'
 import { RunsPage } from './features/runs/RunsPage'
+import { ChatPage } from './features/chat/ChatPage'
 import type { DecisionNotice } from './features/runs/decision'
 
 function App() {
@@ -27,6 +28,7 @@ function DashboardRoutes() {
         return remaining
       })
     }} /> },
+    { path: '/chat', title: 'Chat', element: <ChatPage /> },
   ]
 
   return (
