@@ -1,19 +1,51 @@
 import { useState } from 'react'
+import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router'
 import { LoginForm } from './auth/LoginForm'
 import { SessionSummary } from './auth/SessionSummary'
 import { useApi } from './auth/useApi'
 import { TokensPage } from './features/tokens/TokensPage'
+import { RunsPage } from './features/runs/RunsPage'
+import type { DecisionNotice } from './features/runs/decision'
 
 function App() {
   const { loggedIn } = useApi()
-  return loggedIn ? <Dashboard /> : <LoginForm />
+  return loggedIn ? <DashboardRoutes /> : <LoginForm />
 }
 
-function Dashboard() {
-  const { logout } = useApi()
-  const [page, setPage] = useState<'Overview' | 'Tokens'>('Overview')
+function DashboardRoutes() {
   const [newToken, setNewToken] = useState('')
+  const [runNotices, setRunNotices] = useState<Record<string, DecisionNotice>>({})
+  const pages = [
+    { path: '/', title: 'Overview', element: <SessionSummary /> },
+    { path: '/tokens', title: 'Tokens', element: <TokensPage newToken={newToken} setNewToken={setNewToken} /> },
+    { path: '/runs', title: 'Runs', element: <RunsPage notices={runNotices} onNotice={(id, notice, previous) => {
+      setRunNotices(current => {
+        if (previous && current[id] !== previous) return current
+        if (notice) return { ...current, [id]: notice }
+        const remaining = { ...current }
+        delete remaining[id]
+        return remaining
+      })
+    }} /> },
+  ]
 
+  return (
+    <Routes>
+      <Route element={<Dashboard pages={pages} />}>
+        {pages.map(({ path, title, element }) => (
+          <Route key={path} path={path} element={<>
+            <h1 className="mb-6 text-2xl font-semibold tracking-tight">{title}</h1>
+            {element}
+          </>} />
+        ))}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
+
+function Dashboard({ pages }: { pages: { path: string, title: string }[] }) {
+  const { logout } = useApi()
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-line bg-paper/85 backdrop-blur">
@@ -23,15 +55,15 @@ function Dashboard() {
             <span className="text-sm font-semibold tracking-tight">KitchenOps</span>
           </div>
           <nav aria-label="Main navigation" className="flex h-full items-stretch gap-1">
-            {(['Overview', 'Tokens'] as const).map(item => (
-              <button
-                key={item}
-                aria-current={page === item ? 'page' : undefined}
-                onClick={() => setPage(item)}
-                className="relative px-2.5 text-[13px] font-medium text-muted transition hover:text-ink focus-visible:outline-none focus-visible:after:bg-ink/30 after:absolute after:inset-x-2.5 after:-bottom-px after:h-0.5 after:rounded-full aria-[current=page]:text-ink aria-[current=page]:after:bg-ember"
+            {pages.map(({ path, title }) => (
+              <NavLink
+                key={path}
+                to={path}
+                end
+                className="relative flex items-center px-2.5 text-[13px] font-medium text-muted transition hover:text-ink focus-visible:outline-none focus-visible:after:bg-ink/30 after:absolute after:inset-x-2.5 after:-bottom-px after:h-0.5 after:rounded-full aria-[current=page]:text-ink aria-[current=page]:after:bg-ember"
               >
-                {item}
-              </button>
+                {title}
+              </NavLink>
             ))}
           </nav>
           <button
@@ -43,8 +75,7 @@ function Dashboard() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-10">
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight">{page}</h1>
-        {page === 'Overview' ? <SessionSummary /> : <TokensPage newToken={newToken} setNewToken={setNewToken} />}
+        <Outlet />
       </main>
     </div>
   )

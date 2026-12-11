@@ -1,5 +1,7 @@
 # React + TypeScript + Vite
 
+In production, serve `index.html` for direct visits to `/`, `/tokens`, and `/runs`. Route `/api/*` requests to Laravel and `/ai/*` requests to the AI service.
+
 Panel przechowuje token w stanie Reacta. Odświeżenie strony wymaga ponownego logowania.
 Każdy ekran może wywołać `useApi()`, żeby wysłać żądanie przez `apiFetch` i odczytać wspólną sesję z `AuthProvider`.
 Dług techniczny obejmuje przeniesienie sesji do ciasteczka `HttpOnly` i dodanie ochrony CSRF w Laravelu.
