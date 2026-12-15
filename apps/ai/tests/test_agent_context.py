@@ -30,10 +30,11 @@ def offer_row(supplier_id: UUID, product_id: UUID, price: str, currency: str = "
     return {"supplier_id": supplier_id, "product_id": product_id, "price": Decimal(price), "currency": currency}
 
 
-def test_average_divides_by_window_days_not_by_days_with_sales():
+def test_context_keeps_total_usage_and_full_window_length():
     contexts = build_product_contexts([usage(PRODUCT_1, "56")], [], [], window_days=28)
 
-    assert contexts[0].avg_daily_usage == Decimal("2")
+    assert contexts[0].total_usage == Decimal("56")
+    assert contexts[0].window_days == 28
 
 
 def test_missing_stock_row_means_zero_stock():
@@ -58,10 +59,11 @@ def test_joins_stock_and_groups_offers_per_product():
         ProductContext(
             PRODUCT_1,
             Decimal("3"),
-            Decimal("2"),
+            Decimal("14"),
+            7,
             (Offer(SUPPLIER_A, Decimal("3.00"), "EUR"), Offer(SUPPLIER_B, Decimal("2.50"), "USD")),
         ),
-        ProductContext(PRODUCT_2, Decimal("1"), Decimal("1"), (Offer(SUPPLIER_B, Decimal("1.20"), "EUR"),)),
+        ProductContext(PRODUCT_2, Decimal("1"), Decimal("7"), 7, (Offer(SUPPLIER_B, Decimal("1.20"), "EUR"),)),
     ]
 
 

@@ -14,7 +14,8 @@ class Offer:
 class ProductContext:
     product_id: UUID
     current_stock: Decimal
-    avg_daily_usage: Decimal
+    total_usage: Decimal
+    window_days: int
     offers: tuple[Offer, ...]
 
 
@@ -49,8 +50,10 @@ def propose_order(products: list[ProductContext], *, coverage_days: int, currenc
             raise ValueError(f"Duplicate product_id: {product.product_id}")
         seen_product_ids.add(product.product_id)
 
-        if product.avg_daily_usage < 0:
-            raise ValueError(f"avg_daily_usage must be non-negative for product {product.product_id}")
+        if product.total_usage < 0:
+            raise ValueError(f"total_usage must be non-negative for product {product.product_id}")
+        if product.window_days < 1:
+            raise ValueError("window_days must be at least 1")
 
         for offer in product.offers:
             if not offer.price.is_finite() or offer.price <= 0:
@@ -59,7 +62,8 @@ def propose_order(products: list[ProductContext], *, coverage_days: int, currenc
                     f"supplier {offer.supplier_id}: {offer.price}"
                 )
 
-        needed = product.avg_daily_usage * coverage_days - product.current_stock
+        # Dividing first can round a repeating daily average up by a fraction of a unit.
+        needed = product.total_usage * coverage_days / product.window_days - product.current_stock
         if needed <= 0:
             continue
 

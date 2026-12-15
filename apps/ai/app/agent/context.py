@@ -67,7 +67,8 @@ def build_product_contexts(
         ProductContext(
             product_id=row["product_id"],
             current_stock=stock.get(row["product_id"], Decimal(0)),
-            avg_daily_usage=row["total_usage"] / window_days,
+            total_usage=row["total_usage"],
+            window_days=window_days,
             offers=tuple(offers[row["product_id"]]),
         )
         for row in usage_rows
