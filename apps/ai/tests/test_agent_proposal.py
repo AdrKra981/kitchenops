@@ -17,7 +17,7 @@ def offer(supplier: UUID, price: str, currency: str = "EUR") -> Offer:
 
 
 def product(product_id: UUID, stock: str, usage: str, *offers: Offer) -> ProductContext:
-    return ProductContext(product_id, Decimal(stock), Decimal(usage), tuple(offers))
+    return ProductContext(product_id, Decimal(stock), Decimal(usage), window_days=1, offers=tuple(offers))
 
 
 def test_orders_the_gap_between_coverage_and_stock():
@@ -45,6 +45,20 @@ def test_quantity_is_rounded_up_to_three_decimals():
     proposal = propose_order([product(PRODUCT_1, "0", "0.33333", offer(SUPPLIER_A, "3.00"))], coverage_days=1, currency="EUR")
 
     assert proposal.drafts[0].lines[0].quantity == Decimal("0.334")
+
+
+def test_repeating_daily_average_does_not_round_up_exact_weekly_need():
+    rice = ProductContext(
+        product_id=PRODUCT_1,
+        current_stock=Decimal("0"),
+        total_usage=Decimal("32"),
+        window_days=28,
+        offers=(offer(SUPPLIER_A, "3.00"),),
+    )
+
+    proposal = propose_order([rice], coverage_days=7, currency="EUR")
+
+    assert proposal.drafts[0].lines[0].quantity == Decimal("8.000")
 
 
 def test_tiny_need_still_orders_the_smallest_unit():
