@@ -1,5 +1,6 @@
 import argparse
 import json
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
@@ -90,17 +91,18 @@ def search_contents(question: str, mode: str) -> list[str]:
         results = search_chunks(TENANT_A, question, limit=20)
         return [row["content"] for row in results]
 
-    if mode not in ("text", "vector"):
+    if mode not in ("text", "vector", "rerank"):
         raise ValueError(f"Unknown search mode: {mode}")
 
-    embedding = embed_query(question) if mode == "vector" else None
+    embedding = embed_query(question) if mode in ("vector", "rerank") else None
     with pool.connection() as conn:
         with conn.transaction():
             conn.execute("SELECT set_config('app.tenant_id', %s, true)", (str(TENANT_A),))
+            ids = []
             if embedding is not None:
-                ids = vector_search(conn, embedding, limit=20)
-            else:
-                ids = text_search(conn, question, limit=20)
+                ids.extend(vector_search(conn, embedding, limit=20))
+            if mode in ("text", "rerank"):
+                ids.extend(text_search(conn, question, limit=20))
 
             if not ids:
                 return []
@@ -109,6 +111,13 @@ def search_contents(question: str, mode: str) -> list[str]:
                 "SELECT id, content FROM v_document_chunks_search WHERE id = ANY(%s)",
                 (ids,),
             ).fetchall()
+
+    if mode == "rerank":
+        from app.retrieval.rerank import rerank
+
+        # ANY returns each matching row once, even if both searches found it.
+        ranked = rerank(question, rows, limit=20)
+        return [row["content"] for row in ranked]
 
     # Keep the original ranking regardless of the order returned by SQL.
     by_id = {row["id"]: row["content"] for row in rows}
@@ -148,7 +157,7 @@ def print_summary(label: str, scores: list[RetrievalResult]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["text", "vector", "hybrid"], default="hybrid")
+    parser.add_argument("--mode", choices=["text", "vector", "hybrid", "rerank"], default="hybrid")
     args = parser.parse_args()
 
     from app.db import pool
@@ -159,7 +168,9 @@ def main() -> int:
         if not questions:
             raise ValueError("Golden set is empty")
         pool.open(wait=True)
+        start = time.perf_counter()
         scores = run_retrieval(questions, args.mode)
+        elapsed = time.perf_counter() - start
     except Exception as error:
         print(f"ERROR | {type(error).__name__}: {error}")
         return 1
@@ -177,6 +188,7 @@ def main() -> int:
     print()
     print_summary("All", scores)
     print_summary("PL", [score for score in scores if score.language == "pl"])
+    print(f"Evaluation time: {elapsed:.2f} s total, {elapsed / len(scores):.2f} s per question")
     return 0
 
 
