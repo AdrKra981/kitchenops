@@ -1,0 +1,149 @@
+[
+  {
+    "id": "852-haccp-procedure",
+    "question": "We run a small café and cook everything ourselves. Is it enough to deal with kitchen risks as they come up, or do we need a routine we follow every day?",
+    "language": "en",
+    "source": "852/2004 Art. 5(1)",
+    "quotes": [
+      "put in place, implement and maintain a permanent procedure or procedures based on the HACCP principles"
+    ]
+  },
+  {
+    "id": "852-staff-training",
+    "question": "We've hired two weekend temps to prep salads. Can we just show them the ropes and leave them to it, or do they need hygiene training and supervision?",
+    "language": "en",
+    "source": "852/2004 Annex II Chapter XII point 1",
+    "quotes": [
+      "food handlers are supervised and instructed and/or trained in food hygiene matters commensurate with their work activity"
+    ]
+  },
+  {
+    "id": "852-washbasins-pl",
+    "question": "Remontujemy kuchnię w restauracji. Co musi się znaleźć przy umywalce, przy której pracownicy myją ręce?",
+    "language": "pl",
+    "source": "852/2004 Annex II Chapter I point 4",
+    "quotes": [
+      "Washbasins for cleaning hands are to be provided with hot and cold running water, materials for cleaning hands and for hygienic drying"
+    ]
+  },
+  {
+    "id": "852-registration",
+    "question": "We're opening a second restaurant under the same company. Does the paperwork for our first location cover both, or do we need to register the new one separately?",
+    "language": "en",
+    "source": "852/2004 Art. 6(2)",
+    "quotes": [
+      "of each establishment under its control that carries out any of the stages of production, processing and distribution of food, with a view to the registration of each such establishment"
+    ]
+  },
+  {
+    "id": "178-traceability",
+    "question": "If an inspector asks about a batch of pesto we bought in, is it enough to know who sold it to us, or do we also need to know which cafés we sent jars to?",
+    "language": "en",
+    "source": "178/2002 Art. 18(2)-(3)",
+    "quotes": [
+      "shall be able to identify any person from whom they have been supplied with a food",
+      "shall have in place systems and procedures to identify the other businesses to which their products have been supplied"
+    ]
+  },
+  {
+    "id": "178-unsafe-food-pl",
+    "question": "Ryba dziwnie pachnie, ale szef kuchni twierdzi, że nie ma dowodów na to, że ktoś się nią zatruje. Czy możemy ją podać gościom?",
+    "language": "pl",
+    "source": "178/2002 Art. 14(2)",
+    "quotes": [
+      "Food shall be deemed to be unsafe if it is considered to be"
+    ]
+  },
+  {
+    "id": "1169-allergens-served",
+    "question": "Do we have to tell diners about allergens in meals we plate up and serve at the table?",
+    "language": "en",
+    "source": "1169/2011 Art. 44(1)(a) and Art. 9(1)(c)",
+    "quotes": [
+      "the provision of the particulars specified in point (c) of Article 9(1) is mandatory",
+      "any ingredient or processing aid listed in Annex II or derived from a substance or product listed in Annex II causing allergies or intolerances"
+    ]
+  },
+  {
+    "id": "1169-font-size",
+    "question": "We're designing labels for jars of sauce we sell through shops. How small can the print be on regular and mini jars?",
+    "language": "en",
+    "source": "1169/2011 Art. 13(2)-(3)",
+    "quotes": [
+      "the x-height, as defined in Annex IV, is equal to or greater than 1,2 mm",
+      "the x-height of the font size referred to in paragraph 2 shall be equal to or greater than 0,9 mm"
+    ]
+  },
+  {
+    "id": "1169-allergen-emphasis",
+    "question": "On the labels for our sauce jars, can the allergens look just like the other ingredients in the list?",
+    "language": "en",
+    "source": "1169/2011 Art. 21(1)(b)",
+    "quotes": [
+      "shall be emphasised through a typeset that clearly distinguishes it from the rest of the list of ingredients"
+    ]
+  },
+  {
+    "id": "1169-use-by",
+    "question": "We're putting dates on our chilled ready meals. When do we need to put 'use by' on the pack instead of 'best before'?",
+    "language": "en",
+    "source": "1169/2011 Art. 24(1)",
+    "quotes": [
+      "the date of minimum durability shall be replaced by the ‘use by’ date"
+    ]
+  },
+  {
+    "id": "1169-lupin",
+    "question": "Does Annex II list both lupin and products made from lupin?",
+    "language": "en",
+    "source": "1169/2011 Annex II point 13",
+    "quotes": [
+      "Lupin and products thereof;"
+    ]
+  },
+  {
+    "id": "1169-sulphites",
+    "question": "What concentration threshold does Annex II set for sulphur dioxide and sulphites in our sauces?",
+    "language": "en",
+    "source": "1169/2011 Annex II point 12",
+    "quotes": [
+      "Sulphur dioxide and sulphites at concentrations of more than 10 mg/kg or 10 mg/litre in terms of the total SO2"
+    ]
+  },
+  {
+    "id": "178-article-18-stages",
+    "question": "Under Article 18, at which stages of production, processing and distribution is food traceability required?",
+    "language": "en",
+    "source": "178/2002 Art. 18(1)",
+    "quotes": [
+      "The traceability of food, feed, food-producing animals, and any other substance intended to be, or expected to be, incorporated into a food or feed shall be established at all stages of production, processing and distribution."
+    ]
+  },
+  {
+    "id": "1169-x-height",
+    "question": "What minimum x-height applies to our labels if the largest surface of the packaging is less than 80 cm2?",
+    "language": "en",
+    "source": "1169/2011 Art. 13(3)",
+    "quotes": [
+      "In case of packaging or containers the largest surface of which has an area of less than 80 cm2, the x-height of the font size referred to in paragraph 2 shall be equal to or greater than 0,9 mm."
+    ]
+  },
+  {
+    "id": "178-rapid-alert-system",
+    "question": "Who is responsible for managing the rapid alert system network for food and feed?",
+    "language": "en",
+    "source": "178/2002 Art. 50(1)",
+    "quotes": [
+      "The Commission shall be responsible for managing the network."
+    ]
+  },
+  {
+    "id": "852-critical-limits",
+    "question": "In our HACCP plan, what are critical limits at critical control points supposed to separate?",
+    "language": "en",
+    "source": "852/2004 Art. 5(2)(c)",
+    "quotes": [
+      "establishing critical limits at critical control points which separate acceptability from unacceptability for the prevention, elimination or reduction of identified hazards"
+    ]
+  }
+]
