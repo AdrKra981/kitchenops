@@ -14,6 +14,26 @@ from app.ingest.chunking import chunk_text
 DOCUMENTS = Path(__file__).resolve().parents[3] / "data" / "documents"
 
 
+def test_compare_tracks_only_crossings_of_inclusive_cutoff():
+    before = {"a": 5, "b": 6, "c": None, "d": 1, "e": 1, "f": None}
+    after = {"f": 6, "e": 5, "d": None, "c": 2, "b": 5, "a": 6}
+    assert retrieval.compare_with_baseline(before, after) == (["a", "d"], ["b", "c"])
+    assert retrieval.compare_with_baseline(before, after, k=1) == (["d", "e"], [])
+    assert retrieval.compare_with_baseline(before, before) == ([], [])
+
+
+@pytest.mark.parametrize("before,after", [({"old": None}, {}), ({}, {"new": 1})])
+def test_compare_rejects_different_question_sets(before, after):
+    with pytest.raises(ValueError, match="old|new"):
+        retrieval.compare_with_baseline(before, after)
+
+
+@pytest.mark.parametrize("rank", [True, 0, -1, 1.5])
+def test_compare_rejects_invalid_ranks(rank):
+    with pytest.raises(ValueError, match="Invalid rank"):
+        retrieval.compare_with_baseline({"q": 1}, {"q": rank})
+
+
 def test_rerank_warms_up_once_before_evaluation(monkeypatch):
     pool = MagicMock()
     conn = pool.connection.return_value.__enter__.return_value
