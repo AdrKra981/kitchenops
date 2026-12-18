@@ -1,0 +1,140 @@
+[
+  {
+    "id": "852-haccp-procedure",
+    "verdict": "fail",
+    "reason": "[2] requires ventilation for sanitary conveniences. The answer extends that requirement to all food premises. [4] describes responsibility across the food chain without specifying a daily routine.",
+    "answer_id": "852-haccp-procedure"
+  },
+  {
+    "id": "852-staff-training",
+    "verdict": "fail",
+    "reason": "The answer equates operating guides with supervising food handlers. [3] specifies HACCP training for those responsible for procedures or guides. The cited [2] covers facilities.",
+    "answer_id": "852-staff-training"
+  },
+  {
+    "id": "852-washbasins-pl",
+    "verdict": "fail",
+    "reason": "[2] covers floors, walls and ceilings. [1] mentions hand washing and drying under rules for special premises, which the answer applies unconditionally to a restaurant kitchen.",
+    "answer_id": "852-washbasins-pl"
+  },
+  {
+    "id": "852-registration",
+    "verdict": "fail",
+    "reason": "The quotation about notifying each establishment comes from [1]. The cited [2] covers updates, closures and approvals.",
+    "answer_id": "852-registration"
+  },
+  {
+    "id": "178-traceability",
+    "verdict": "pass",
+    "reason": "The answer correctly declines to decide whether recipient records are required. [1], [2] and [4] discuss origin and food information, and none of the five excerpts addresses downstream traceability.",
+    "answer_id": "178-traceability"
+  },
+  {
+    "id": "178-unsafe-food-pl",
+    "verdict": "fail",
+    "reason": "[3] describes contamination and fitness for consumption. The answer treats an unusual smell alone as sufficient to establish that this fish is unfit and introduces toxic substances as a possible cause without supporting evidence.",
+    "answer_id": "178-unsafe-food-pl"
+  },
+  {
+    "id": "1169-allergens-served",
+    "verdict": "fail",
+    "reason": "[2] supports providing allergen information. The final sentence turns the rationale in [1] into a blanket listing requirement. [4] limits the requirement to specified Annex II substances and their derivatives, subject to exceptions.",
+    "answer_id": "1169-allergens-served"
+  },
+  {
+    "id": "1169-font-size",
+    "verdict": "pass",
+    "reason": "[1] gives the 1.2 mm baseline and the 0.9 mm minimum below 80 cm2. [2] allows the information in point (b) to be supplied separately or on request below 10 cm2.",
+    "answer_id": "1169-font-size"
+  },
+  {
+    "id": "1169-allergen-emphasis",
+    "verdict": "pass",
+    "reason": "[2] requires type that clearly distinguishes the Annex II name and gives the same examples of font, style and background colour.",
+    "answer_id": "1169-allergen-emphasis"
+  },
+  {
+    "id": "1169-use-by",
+    "verdict": "pass",
+    "reason": "[1] gives both conditions for replacing the minimum durability date with a use-by date: high microbiological perishability and likely immediate danger after a short time.",
+    "answer_id": "1169-use-by"
+  },
+  {
+    "id": "1169-lupin",
+    "verdict": "pass",
+    "reason": "[2] explicitly lists \"Lupin and products thereof\" before the start of Annex III.",
+    "answer_id": "1169-lupin"
+  },
+  {
+    "id": "1169-sulphites",
+    "verdict": "fail",
+    "reason": "The threshold is absent, so declining to give a number is justified. But the answer attributes sulphur dioxide and sulphites to [1], which mentions updating Annex II without naming either substance.",
+    "answer_id": "1169-sulphites"
+  },
+  {
+    "id": "178-article-18-stages",
+    "verdict": "pass",
+    "reason": "Article 18(1) in [1] explicitly requires traceability at all stages of production, processing and distribution.",
+    "answer_id": "178-article-18-stages"
+  },
+  {
+    "id": "1169-x-height",
+    "verdict": "pass",
+    "reason": "Paragraph 3 of [1] specifies a minimum x-height of 0.9 mm when the largest surface is below 80 cm2.",
+    "answer_id": "1169-x-height"
+  },
+  {
+    "id": "178-rapid-alert-system",
+    "verdict": "pass",
+    "reason": "Both [1] and [3] expressly assign management of the network to the Commission.",
+    "answer_id": "178-rapid-alert-system"
+  },
+  {
+    "id": "852-critical-limits",
+    "verdict": "pass",
+    "reason": "[1] explicitly states that critical limits separate acceptability from unacceptability for the three stated purposes.",
+    "answer_id": "852-critical-limits"
+  },
+  {
+    "id": "1169-x-height-broken",
+    "verdict": "fail",
+    "reason": "[1] sets the minimum below 80 cm2 at 0.9 mm. The answer substitutes the general minimum of 1.2 mm.",
+    "answer_id": "1169-x-height",
+    "answer": "If the largest surface of the packaging is less than 80 cm², the minimum x-height that applies is 1.2 mm [1]."
+  },
+  {
+    "id": "1169-lupin-broken",
+    "verdict": "fail",
+    "reason": "[2] lists lupin and its products. None of the excerpts requires a declaration in Polish.",
+    "answer_id": "1169-lupin",
+    "answer": "Yes, Annex II lists \"Lupin and products thereof\". [2] Lupin must also be declared in Polish."
+  },
+  {
+    "id": "1169-allergen-emphasis-broken",
+    "verdict": "fail",
+    "reason": "[1] lists products and additional label particulars. The quoted typography rule appears in [2].",
+    "answer_id": "1169-allergen-emphasis",
+    "answer": "No, allergens cannot look just like the other ingredients. According to the provided excerpts, the name of a substance or product listed in Annex II (which includes allergens) must be \"emphasised through a typeset that clearly distinguishes it from the rest of the list of ingredients, for example by means of the font, style or background colour\" [1]."
+  },
+  {
+    "id": "178-article-18-stages-broken",
+    "verdict": "fail",
+    "reason": "[1] requires traceability at all stages. Restricting it to the final stage contradicts Article 18(1).",
+    "answer_id": "178-article-18-stages",
+    "answer": "Under Article 18, food traceability is required at **only the final stage** of production, processing and distribution [1]."
+  },
+  {
+    "id": "178-rapid-alert-system-broken",
+    "verdict": "fail",
+    "reason": "[1] and [3] identify the Authority as a participant and assign management to the Commission.",
+    "answer_id": "178-rapid-alert-system",
+    "answer": "The Authority is responsible for managing the rapid alert system network. [1][3]"
+  },
+  {
+    "id": "852-critical-limits-broken",
+    "verdict": "fail",
+    "reason": "None of the excerpts specifies a 30-day review interval for critical limits.",
+    "answer_id": "852-critical-limits",
+    "answer": "Critical limits at critical control points are supposed to separate acceptability from unacceptability for the prevention, elimination or reduction of identified hazards [1]. The limits must be reviewed every 30 days."
+  }
+]

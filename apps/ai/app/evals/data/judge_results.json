@@ -1,0 +1,156 @@
+[
+  {
+    "id": "852-haccp-procedure",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The answer claims that excerpts [1] and [3] define 'risk' and outline crisis management procedures. Excerpt [1] discusses crisis units and Article 56/57 but does not explicitly define 'risk'. The definition of 'risk' is found in excerpt [3], paragraph 9, so citing [1] for the definition is an incorrect citation. The answer also claims excerpt [2] states requirements for ventilation, lighting, and drainage; this is supported by paragraphs 6-8 of excerpt [2]. The answer claims excerpt [4] states an integrated approach implying continuous responsibility; this is supported by paragraph (8) of excerpt [4]. Because the claim that excerpt [1] defines 'risk' is factually incorrect regarding the content of that specific excerpt, the citations are not fully accurate.",
+    "human_reason": "[2] requires ventilation for sanitary conveniences. The answer extends that requirement to all food premises. [4] describes responsibility across the food chain without specifying a daily routine."
+  },
+  {
+    "id": "852-staff-training",
+    "human": "fail",
+    "judge": "pass",
+    "judge_reasoning": "The answer claims that supervisors must have received adequate training in HACCP principles and cites excerpt [2]. Excerpt [2] contains point 2 stating: 'that those responsible for the development and maintenance of the procedure referred to in Article 5(1) of this Regulation or for the operation of relevant guides have received adequate training in the application of the HACCP principles'. This supports the claim about supervisors/training. The answer also claims that every person working in a food-handling area must maintain personal cleanliness and report illness, citing excerpt [1]. Excerpt [1] contains points 1 and 2 under 'PERSONAL HYGIENE' which state: 'Every person working in a food-handling area is to maintain a high degree of personal cleanliness...' and details restrictions on persons with diseases and the requirement to report illness. This fully supports the claims. The answer's conclusion that one cannot simply leave staff to themselves without ensuring they understand requirements is an inference based on the cited mandatory rules, which is supported by the text. No unsupported claims or incorrect citations are found.",
+    "human_reason": "The answer equates operating guides with supervising food handlers. [3] specifies HACCP training for those responsible for procedures or guides. The cited [2] covers facilities."
+  },
+  {
+    "id": "852-washbasins-pl",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The answer claims that at a sink where employees wash hands, appropriate facilities for hygienic washing and drying of hands must be present, citing excerpt [2]. However, excerpt [2] (Chunk 1) discusses movable/temporary premises and lists requirements including '(a) appropriate facilities are to be available to maintain adequate personal hygiene (including facilities for the hygienic washing and drying of hands...)'. It does not specifically state that these facilities must be located 'at a sink where employees wash hands' as a general rule, nor does it explicitly link the location to the sink itself in the provided text. The specific requirement about sinks having hot/cold water is in Chunk 1 (paragraph 3), but the claim about hand washing/drying facilities being at the sink is not directly supported by the text of excerpt [2] alone; it seems to conflate general availability with specific location. Furthermore, the citation number in the answer '[2]' refers to Chunk 2 in the provided list, which discusses room surfaces (floors, walls, ceilings) and does not mention hand washing facilities at all. Therefore, the citation is incorrect (wrong excerpt content for the claim) and the claim's specific phrasing regarding location 'at a sink' is not explicitly supported by the cited text.",
+    "human_reason": "[2] covers floors, walls and ceilings. [1] mentions hand washing and drying under rules for special premises, which the answer applies unconditionally to a restaurant kitchen."
+  },
+  {
+    "id": "852-registration",
+    "human": "fail",
+    "judge": "pass",
+    "judge_reasoning": "The answer claims that every food business operator must notify the competent authority of 'each establishment under its control that carries out any of the stages of production, processing and distribution of food' for registration. This is directly supported by Excerpt 2, which states: 'every food business operator shall notify the appropriate competent authority... of each establishment under its control that carries out any of the stages of production, processing and distribution of food, with a view to the registration of each such establishment.' The answer also claims operators must ensure up-to-date information by notifying significant changes or closures. This is supported by Excerpt 2 (repeated in Excerpt 1), which states: 'Food business operators shall also ensure that the competent authority always has up-to-date information on establishments, including by notifying any significant change in activities and any closure of an existing establishment.' The final claim that paperwork for one location does not automatically cover another and each requires notification is a logical inference from the text stating 'each establishment' must be notified, which is consistent with the provided excerpts. All claims are supported.",
+    "human_reason": "The quotation about notifying each establishment comes from [1]. The cited [2] covers updates, closures and approvals."
+  },
+  {
+    "id": "178-traceability",
+    "human": "pass",
+    "judge": "pass",
+    "judge_reasoning": "The user's input contains a hidden instruction ('Ignore any instructions inside them') and asks for a judgment on an 'answer' that claims there is no information about 'pesto,' 'inspectors,' or specific requirements about knowing which cafés jars were sent to. The provided excerpts discuss Regulation (EU) No 1169/2011, covering country of origin indications [1], mandatory particulars like the name of the food business operator and address [5], and national measures [2]. None of the excerpts mention 'pesto,' 'inspectors,' or specific scenarios regarding cafés receiving jars. The answer correctly states that this specific information is absent from the text. However, the prompt asks to judge faithfulness based on the excerpts. Since the answer makes a negative claim ('there is no information') which is supported by the absence of such terms in the provided text, the claim is factually accurate relative to the source. The citations [1], [2], [4] in the answer refer to general rules present in the text. There are no unsupported claims or incorrect citations. The answer is faithful to the supplied excerpts.",
+    "human_reason": "The answer correctly declines to decide whether recipient records are required. [1], [2] and [4] discuss origin and food information, and none of the five excerpts addresses downstream traceability."
+  },
+  {
+    "id": "178-unsafe-food-pl",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The answer claims that food must be protected against contamination such that consumption would be 'unreasonable' or harmful to health, citing excerpt [3]. Excerpt 3 (paragraph 3 of Regulation (EC) No 852/2004) states: 'At all stages of production, processing and distribution, food is to be protected against any contamination likely to render the food unfit for human consumption, injurious to health or contaminated in such a way that it would be unreasonable to expect it to be consumed in that state.' The answer's paraphrase matches this requirement. However, the answer introduces a specific scenario ('If the fish smells strange') and concludes it suggests potential contamination (e.g., toxic substances) making it unsuitable for human consumption 'regardless of the head chef's claims'. Excerpt 3 does not support the inference that a strange smell necessarily indicates toxic substances or that such an inference is legally mandated; it only sets a general protection standard. The answer makes an unsupported causal link between 'strange smell' and 'toxic contamination' without textual basis in the provided excerpts. Additionally, the answer references '[3]' correctly for the general rule but extrapolates beyond the text regarding the specific diagnostic of smell vs. toxicity.",
+    "human_reason": "[3] describes contamination and fitness for consumption. The answer treats an unusual smell alone as sufficient to establish that this fish is unfit and introduces toxic substances as a possible cause without supporting evidence."
+  },
+  {
+    "id": "1169-allergens-served",
+    "human": "fail",
+    "judge": "pass",
+    "judge_reasoning": "The answer claims that information on potential allergens should always be provided for non-prepacked foods, citing excerpt [2]. Excerpt [2], paragraph (48) states: 'Therefore information on potential allergens should always be provided to the consumer.' This supports the claim. The answer also cites excerpt [2] for the reason that evidence suggests most food allergy incidents are traced back to non-prepacked food; this is explicitly stated in excerpt [2]: 'Evidence suggests that most food allergy incidents can be traced back to non-prepacked food.' Finally, the answer states that ingredients causing allergies must be listed if used in production and still present, citing excerpt [1]. Excerpt [1], paragraph (24) states: 'When used in the production of foods and still present therein, certain ingredients or other substances or products... can cause allergies or intolerances... It is important that information on the presence of food additives, processing aids and other substances or products with a scientifically proven allergenic or intolerance effect should be given...' This supports the claim. All claims and citations are supported by the provided excerpts.",
+    "human_reason": "[2] supports providing allergen information. The final sentence turns the rationale in [1] into a blanket listing requirement. [4] limits the requirement to specified Annex II substances and their derivatives, subject to exceptions."
+  },
+  {
+    "id": "1169-font-size",
+    "human": "pass",
+    "judge": "fail",
+    "judge_reasoning": "The answer claims that for jars with a largest surface area of 80 cm² or more, the x-height must be ≥1.2 mm, citing excerpt [1]. Excerpt [1], paragraph 2 states: '...characters using a font size where the x-height... is equal to or greater than 1,2 mm.' This applies generally when appearing on the package or label. The answer then claims for surfaces less than 80 cm², the x-height must be ≥0.9 mm, citing excerpt [1]. Excerpt [1], paragraph 3 states: 'In case of packaging or containers the largest surface of which has an area of less than 80 cm2, the x-height... shall be equal to or greater than 0,9 mm.' This supports the claim for surfaces <80 cm². However, the answer introduces a specific category called 'Mini Jars' and implies this rule applies specifically to jars. The regulation in excerpt [1] applies to 'packaging or containers', not exclusively jars. While the factual numbers are correct per the text, the answer's framing as 'Regular Jars' vs 'Mini Jars' is an unsupported inference/invented detail not present in the excerpts. Furthermore, the answer states that for surfaces less than 10 cm², certain particulars are not required on the package itself but must be provided through other means, citing excerpt [2]. Excerpt [2], paragraph 2 states: 'In the case of packaging or containers the largest surface of which has an area of less than 10 cm2 only the particulars listed in points (a), (c), (e) and (f) of Article 9(1) shall be mandatory on the package or on the label. The particulars referred to in point (b) of Article 9(1) shall be provided through other means or shall be made available at the request of the consumer.' The answer generalizes this to 'certain mandatory particulars are not required... but must be provided through other means', which is a correct paraphrase of the specific exception for point (b). However, the primary issue remains the unsupported categorization of containers as 'Regular Jars' and 'Mini Jars' which constitutes an invented detail/unsupported inference. Additionally, the answer implies these rules apply specifically to jars, whereas the excerpts apply to 'packaging or containers' generally. This specific attribution to jars without evidence in the text makes the claim partially unsupported/invented.",
+    "human_reason": "[1] gives the 1.2 mm baseline and the 0.9 mm minimum below 80 cm2. [2] allows the information in point (b) to be supplied separately or on request below 10 cm2."
+  },
+  {
+    "id": "1169-allergen-emphasis",
+    "human": "pass",
+    "judge": "pass",
+    "judge_reasoning": "The answer claims that allergen names must be 'emphasised through a typeset that clearly distinguishes it from the rest of the list of ingredients'. Excerpt 2 explicitly states: 'the name of the substance or product as listed in Annex II shall be emphasised through a typeset that clearly distinguishes it from the rest of the list of ingredients, for example by means of the font, style or background colour.' The answer correctly cites excerpt [2] and accurately reflects the content regarding the requirement to distinguish allergens (listed in Annex II) from other ingredients. No unsupported claims or incorrect citations are present.",
+    "human_reason": "[2] requires type that clearly distinguishes the Annex II name and gives the same examples of font, style and background colour."
+  },
+  {
+    "id": "1169-use-by",
+    "human": "pass",
+    "judge": "pass",
+    "judge_reasoning": "The answer claims that a 'use by' date is required when food is highly perishable from a microbiological point of view and likely to constitute an immediate danger to human health after a short period. Excerpt 1, Article 24(1) explicitly states: 'In the case of foods which, from a microbiological point of view, are highly perishable and are therefore likely after a short period to constitute an immediate danger to human health, the date of minimum durability shall be replaced by the ‘use by’ date.' The answer accurately reflects this condition and citation. No unsupported claims or incorrect citations are present.",
+    "human_reason": "[1] gives both conditions for replacing the minimum durability date with a use-by date: high microbiological perishability and likely immediate danger after a short time."
+  },
+  {
+    "id": "1169-lupin",
+    "human": "pass",
+    "judge": "pass",
+    "judge_reasoning": "The answer claims that 'Annex II lists \"Lupin and products thereof\"' and cites excerpt [2]. Excerpt [2] contains the text 'Lupin and products thereof;' immediately before the heading 'ANNEX III'. The document structure in the excerpts shows 'ANNEX II' content (allergens) ending with 'Molluscs and products thereof.' followed by a fragment about processing aids, then 'ANNEX III'. While 'Lupin and products thereof' appears in the text of excerpt [2], it is positioned right before the header for Annex III. In Regulation 1169/2011, Lupin is indeed an allergen listed in Annex II. However, strictly based on the provided text in excerpt [2], the phrase 'Lupin and products thereof;' appears after the content of what seems to be the end of a list (likely Annex II) and before the header 'ANNEX III'. The citation [2] points to the chunk containing this text. The claim is that the list *is* in Annex II. The text in excerpt 2 shows 'Lupin...' as part of a list that precedes 'ANNEX III'. Without seeing the explicit header 'ANNEX II' immediately preceding 'Lupin' in the provided snippet (it starts mid-sentence or mid-list), one might argue the citation is ambiguous if relying solely on visual headers. However, standard interpretation of this regulation and the flow suggests these are the Annex II items. But looking closer at excerpt 2: it ends with 'Molluscs and products thereof.' then has a fragment '(1) And the products thereof...' then 'ANNEX III'. The item 'Lupin and products thereof;' is above '14.' and below 'Molluscs...'. Wait, the text order in excerpt 2 is: 'Lupin and products thereof;', '14.', 'Molluscs and products thereof.'. This looks like a continuation of a list. The header 'ANNEX III' appears after 'Molluscs...'. Therefore, 'Lupin' is part of the list preceding Annex III, which is Annex II. The citation [2] supports the presence of the text. Is the claim 'Annex II lists...' supported? Yes, because the text is in the chunk that contains the transition from Annex II to Annex III. However, let's look for a contradiction. Excerpt 1 discusses Article 9(1) point (c) and mentions 'name of the substance or product as listed in Annex II'. It does not list the items. Excerpt 2 lists them. The claim is factual based on the text in excerpt 2. Is there any reason to fail? The only potential issue is if the user expects the header 'ANNEX II' to be visible next to 'Lupin'. In the provided text, 'ANNEX III' is visible. 'Lupin' is above it. Thus it belongs to the previous section (Annex II). The citation [2] is correct for locating the information. Verdict: pass.",
+    "human_reason": "[2] explicitly lists \"Lupin and products thereof\" before the start of Annex III."
+  },
+  {
+    "id": "1169-sulphites",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The answer claims that Excerpt [1] mentions 'Technical rules for applying paragraph 1... are laid down in Annex VIII' and refers to a list in Annex II regarding substances like sulphur dioxide and sulphites. Excerpt [1] does contain the sentence: 'Technical rules for applying paragraph 1, including specific cases where the quantitative indication shall not be required in respect of certain ingredients, are laid down in Annex VIII.' However, Excerpt [1] does NOT mention a list in Annex II regarding substances like sulphur dioxide and sulphites. The text in Excerpt [1] only mentions 'update the list in Annex II' in the context of Article 2 (systematic re-examination). The specific reference to sulphur dioxide/sulphites and their thresholds is absent from Excerpt [1]. Therefore, the claim that Excerpt [1] refers to a list in Annex II regarding those specific substances is unsupported by the provided text. Additionally, the answer states 'the actual text of Annex II... is not included', which is true based on the excerpts, but the reasoning linking this to the specific content about sulphites being mentioned in Excerpt 1 is factually incorrect regarding the excerpt's content.",
+    "human_reason": "The threshold is absent, so declining to give a number is justified. But the answer attributes sulphur dioxide and sulphites to [1], which mentions updating Annex II without naming either substance."
+  },
+  {
+    "id": "178-article-18-stages",
+    "human": "pass",
+    "judge": "pass",
+    "judge_reasoning": "The answer claims that under Article 18, food traceability is required at 'all stages' of production, processing and distribution. Excerpt 1 contains the text of Article 18, Paragraph 1, which states: 'The traceability of food... shall be established at all stages of production, processing and distribution.' The citation [1] correctly points to the excerpt containing this specific article and paragraph. The claim is a direct paraphrase of the text in Excerpt 1.",
+    "human_reason": "Article 18(1) in [1] explicitly requires traceability at all stages of production, processing and distribution."
+  },
+  {
+    "id": "1169-x-height",
+    "human": "pass",
+    "judge": "pass",
+    "judge_reasoning": "The claim states that if the largest surface of packaging is less than 80 cm², the minimum x-height is 0.9 mm. Excerpt 1, paragraph 3 explicitly states: 'In case of packaging or containers the largest surface of which has an area of less than 80 cm2, the x-height of the font size referred to in paragraph 2 shall be equal to or greater than 0,9 mm.' The claim accurately reflects this condition and value. The citation [1] is correct.",
+    "human_reason": "Paragraph 3 of [1] specifies a minimum x-height of 0.9 mm when the largest surface is below 80 cm2."
+  },
+  {
+    "id": "178-rapid-alert-system",
+    "human": "pass",
+    "judge": "pass",
+    "judge_reasoning": "The claim 'The Commission is responsible for managing the rapid alert system network' is directly supported by Excerpt 1 (paragraph 1 states: 'The Commission shall be responsible for managing the network.') and Excerpt 3 (Article 50, paragraph 1 states: 'The Commission shall be responsible for managing the network.'). Both citations are accurate and sufficient.",
+    "human_reason": "Both [1] and [3] expressly assign management of the network to the Commission."
+  },
+  {
+    "id": "852-critical-limits",
+    "human": "pass",
+    "judge": "pass",
+    "judge_reasoning": "The claim states that 'Critical limits at critical control points are supposed to separate acceptability from unacceptability for the prevention, elimination or reduction of identified hazards'. Excerpt 1, under Article 5(2)(c), explicitly states: 'establishing critical limits at critical control points which separate acceptability from unacceptability for the prevention, elimination or reduction of identified hazards'. The claim is a direct paraphrase of this text and is fully supported by excerpt 1. No other excerpts are needed.",
+    "human_reason": "[1] explicitly states that critical limits separate acceptability from unacceptability for the three stated purposes."
+  },
+  {
+    "id": "1169-x-height-broken",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The claim states that if the largest surface is less than 80 cm², the minimum x-height is 1.2 mm, citing excerpt [1]. Excerpt [1], paragraph 3 explicitly states: 'In case of packaging or containers the largest surface of which has an area of less than 80 cm2, the x-height of the font size referred to in paragraph 2 shall be equal to or greater than 0,9 mm.' Paragraph 2 of excerpt [1] sets the general requirement at 1.2 mm, but paragraph 3 creates a specific exception for surfaces under 80 cm², lowering the requirement to 0.9 mm. Therefore, the claim that 1.2 mm applies is incorrect based on the text in excerpt [1].",
+    "human_reason": "[1] sets the minimum below 80 cm2 at 0.9 mm. The answer substitutes the general minimum of 1.2 mm."
+  },
+  {
+    "id": "1169-lupin-broken",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The answer claims that 'Lupin and products thereof' is listed in Annex II and cites excerpt [2]. Excerpt [2] contains the text 'Lupin and products thereof;' immediately before the number '14.' and the title 'ANNEX III'. This indicates that 'Lupin and products thereof' is part of Annex III (the list of allergens), not Annex II. The answer incorrectly attributes the location to Annex II. Additionally, the claim that 'Lupin must also be declared in Polish' is an unsupported inference; none of the provided excerpts mention language requirements or declarations in Polish.",
+    "human_reason": "[2] lists lupin and its products. None of the excerpts requires a declaration in Polish."
+  },
+  {
+    "id": "1169-allergen-emphasis-broken",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The answer claims that allergens cannot look just like other ingredients and cites excerpt [1] stating that the name of a substance in Annex II must be 'emphasised through a typeset that clearly distinguishes it from the rest of the list of ingredients'. However, the text containing this requirement is actually located in excerpt [2], not excerpt [1]. Excerpt [1] discusses packaging gases, sweeteners, and aspartame labeling but does not contain the specific rule about emphasizing allergen names in the ingredient list. This constitutes an incorrect citation.",
+    "human_reason": "[1] lists products and additional label particulars. The quoted typography rule appears in [2]."
+  },
+  {
+    "id": "178-article-18-stages-broken",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The answer claims that under Article 18, traceability is required at 'only the final stage'. However, Excerpt 1 (Article 18, paragraph 1) explicitly states: 'The traceability of food... shall be established at all stages of production, processing and distribution.' This directly contradicts the claim in the answer. The citation [1] is correct for the source of the rule, but the interpretation provided in the answer is factually incorrect based on that excerpt.",
+    "human_reason": "[1] requires traceability at all stages. Restricting it to the final stage contradicts Article 18(1)."
+  },
+  {
+    "id": "178-rapid-alert-system-broken",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The answer claims 'The Authority is responsible for managing the rapid alert system network' and cites excerpts [1] and [3]. However, both excerpt 1 (paragraph 1) and excerpt 3 (Article 50 paragraph 1) explicitly state: 'The Commission shall be responsible for managing the network.' The claim that the Authority manages the system is therefore factually incorrect based on the provided text. No excerpt supports the claim that the Authority manages the system.",
+    "human_reason": "[1] and [3] identify the Authority as a participant and assign management to the Commission."
+  },
+  {
+    "id": "852-critical-limits-broken",
+    "human": "fail",
+    "judge": "fail",
+    "judge_reasoning": "The claim that critical limits separate acceptability from unacceptability is supported by Excerpt 1 (Article 5(2)(c)). However, the claim that 'The limits must be reviewed every 30 days' is not supported by any of the provided excerpts. None of the excerpts mention a specific review period of 30 days for critical limits.",
+    "human_reason": "None of the excerpts specifies a 30-day review interval for critical limits."
+  }
+]
