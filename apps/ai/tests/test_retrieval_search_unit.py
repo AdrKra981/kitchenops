@@ -6,15 +6,14 @@ import pytest
 from app.retrieval import search
 
 
-def test_search_chunks_uses_one_tenant_transaction_and_preserves_rrf_order(monkeypatch):
+def test_search_chunks_uses_one_tenant_transaction_and_preserves_vector_order(monkeypatch):
     pool = MagicMock()
     conn = pool.connection.return_value.__enter__.return_value
     monkeypatch.setattr(search, "pool", pool)
     tenant_id = UUID(int=100)
     question = "How should fish be stored?"
     embedding = [0.1, 0.2]
-    ids = [UUID(int=index) for index in range(1, 7)]
-    expected_ids = [ids[1], ids[2], ids[0], ids[3], ids[4]]
+    expected_ids = [UUID(int=index) for index in (3, 1, 2)]
     unordered_rows = [
         {"id": chunk_id, "content": f"Chunk {chunk_id}", "title": "Food safety",
          "source_url": None, "scope": "eu"}
@@ -33,22 +32,23 @@ def test_search_chunks_uses_one_tenant_transaction_and_preserves_rrf_order(monke
         conn.execute.assert_called_once_with(
             "SELECT set_config('app.tenant_id', %s, true)", (str(tenant_id),)
         )
-        return ids
+        return expected_ids
+
     embed_query = Mock(side_effect=embed)
     vector_search = Mock(side_effect=vector)
-    text_search = Mock(return_value=ids[1:] + ids[:1])
+    text_search = Mock()
     monkeypatch.setattr(search, "embed_query", embed_query)
     monkeypatch.setattr(search, "vector_search", vector_search)
     monkeypatch.setattr(search, "text_search", text_search)
 
-    result = search.search_chunks(tenant_id, question)
+    result = search.search_chunks(tenant_id, question, limit=3)
 
     pool.connection.assert_called_once_with()
     conn.transaction.assert_called_once_with()
     conn.transaction.return_value.__exit__.assert_called_once()
     embed_query.assert_called_once_with(question)
-    vector_search.assert_called_once_with(conn, embedding, 20)
-    text_search.assert_called_once_with(conn, question, 20)
+    vector_search.assert_called_once_with(conn, embedding, 3)
+    text_search.assert_not_called()
     assert conn.execute.call_count == 2
     query, parameters = conn.execute.call_args.args
     assert "WHERE id = ANY(%s)" in query
@@ -56,13 +56,12 @@ def test_search_chunks_uses_one_tenant_transaction_and_preserves_rrf_order(monke
     assert result == unordered_rows[::-1]
 
 
-def test_search_chunks_skips_detail_query_when_both_rankings_are_empty(monkeypatch):
+def test_search_chunks_skips_detail_query_when_vector_search_is_empty(monkeypatch):
     pool = MagicMock()
     conn = pool.connection.return_value.__enter__.return_value
     monkeypatch.setattr(search, "pool", pool)
     monkeypatch.setattr(search, "embed_query", lambda question: [0.1, 0.2])
     monkeypatch.setattr(search, "vector_search", lambda conn, embedding, limit: [])
-    monkeypatch.setattr(search, "text_search", lambda conn, question, limit: [])
     tenant_id = UUID(int=100)
 
     assert search.search_chunks(tenant_id, "Unknown words") == []
