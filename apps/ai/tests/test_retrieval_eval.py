@@ -2,13 +2,73 @@
 import json
 import re
 from pathlib import Path
+from unittest.mock import MagicMock, Mock
+from uuid import UUID
 
 import pytest
 
+from app.evals import retrieval
 from app.evals.retrieval import first_hit_rank, is_hit, load_golden, normalize
 from app.ingest.chunking import chunk_text
 
 DOCUMENTS = Path(__file__).resolve().parents[3] / "data" / "documents"
+
+
+def test_rerank_warms_up_once_before_evaluation(monkeypatch):
+    pool = MagicMock()
+    conn = pool.connection.return_value.__enter__.return_value
+    conn.execute.return_value.fetchall.return_value = [{"id": UUID(int=1), "content": "sample"}]
+    model = Mock()
+    model.predict.return_value = [0.5]
+    clock = Mock()
+    clock.perf_counter.side_effect = range(6)
+    monkeypatch.setattr("sys.argv", ["retrieval", "--mode", "rerank"])
+    monkeypatch.setattr("app.db.pool", pool)
+    monkeypatch.setattr("app.embeddings.embed_query", Mock(return_value=[0.1]))
+    monkeypatch.setattr("app.retrieval.search.vector_search", Mock(return_value=[UUID(int=1)]))
+    monkeypatch.setattr("app.retrieval.search.text_search", Mock(return_value=[]))
+    monkeypatch.setattr("app.retrieval.rerank.get_model", lambda: model)
+    monkeypatch.setattr(retrieval, "RERANK_SECONDS", [])
+    monkeypatch.setattr(retrieval, "time", clock)
+    monkeypatch.setattr(retrieval, "load_golden", Mock(return_value=load_golden()[:2]))
+    events = Mock()
+    events.attach_mock(model.predict, "predict")
+    events.attach_mock(clock.perf_counter, "timer")
+
+    assert retrieval.main() == 0
+    assert events.mock_calls[0].args == ([("warm up", "warm up")],)
+    assert model.predict.call_count == 3
+    assert retrieval.RERANK_SECONDS == [1, 1]
+
+
+def test_default_mode_uses_chat_search(monkeypatch):
+    question = load_golden()[0]
+    search = Mock(return_value=[{"content": question.quotes[0]}])
+    monkeypatch.setattr("app.retrieval.search.search_chunks", search)
+
+    assert retrieval.run_retrieval([question])[0].rank == 1
+    search.assert_called_once_with(retrieval.TENANT_A, question.question, limit=20)
+
+
+def test_rrf_fuses_before_limiting_and_restores_order(monkeypatch):
+    pool = MagicMock()
+    conn = pool.connection.return_value.__enter__.return_value
+    ids = [UUID(int=i) for i in range(21)]
+    vector = Mock(return_value=ids[:20])
+    text = Mock(return_value=[ids[20], ids[1]])
+    monkeypatch.setattr("app.db.pool", pool)
+    monkeypatch.setattr("app.embeddings.embed_query", lambda question: [0.1])
+    monkeypatch.setattr("app.retrieval.search.vector_search", vector)
+    monkeypatch.setattr("app.retrieval.search.text_search", text)
+    conn.execute.return_value.fetchall.return_value = [
+        {"id": key, "content": str(key.int)} for key in reversed(ids)
+    ]
+
+    contents = retrieval.search_contents("question", "rrf")
+
+    vector.assert_called_once_with(conn, [0.1], limit=20)
+    text.assert_called_once_with(conn, "question", limit=20)
+    assert contents == ["1", "0", "20"] + [str(i) for i in range(2, 19)]
 
 
 def test_normalize_folds_case_typographic_quotes_and_whitespace():

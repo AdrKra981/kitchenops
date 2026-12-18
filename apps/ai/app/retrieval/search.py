@@ -6,10 +6,6 @@ from psycopg.rows import dict_row
 
 from app.db import pool
 from app.embeddings import embed_query
-from app.retrieval.fusion import reciprocal_rank_fusion
-
-
-CANDIDATES_PER_RANKING = 20
 
 
 def vector_search(
@@ -52,7 +48,7 @@ def text_search(conn: psycopg.Connection, question: str, limit: int) -> list[UUI
 def search_chunks(
     tenant_id: UUID, question: str, limit: int = 5
 ) -> list[dict[str, Any]]:
-    """Fuse tenant-scoped vector/text candidates and return chunk details in RRF order."""
+    """Return tenant-scoped chunk details in vector similarity order."""
     if not question.strip():
         return []
     embedding = embed_query(question)
@@ -60,12 +56,7 @@ def search_chunks(
     with pool.connection() as conn:
         with conn.transaction():
             conn.execute("SELECT set_config('app.tenant_id', %s, true)", (str(tenant_id),))
-            vector_ids = vector_search(conn, embedding, CANDIDATES_PER_RANKING)
-            text_ids = text_search(conn, question, CANDIDATES_PER_RANKING)
-            best_ids = [
-                chunk_id
-                for chunk_id, _ in reciprocal_rank_fusion([vector_ids, text_ids])[:limit]
-            ]
+            best_ids = vector_search(conn, embedding, limit)
             if not best_ids:
                 return []
 

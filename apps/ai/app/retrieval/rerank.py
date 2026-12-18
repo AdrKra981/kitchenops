@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 def get_model() -> "CrossEncoder":
     from sentence_transformers import CrossEncoder
 
-    return CrossEncoder("ms-marco-MiniLM-L-6-v2", max_length=512)
+    return CrossEncoder("BAAI/bge-reranker-v2-m3", max_length=512)
 
 
 def rerank(

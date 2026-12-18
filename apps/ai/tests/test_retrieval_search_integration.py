@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 from uuid import UUID
@@ -43,11 +44,12 @@ def retrieval_search(monkeypatch):
                         pytest.skip("Document search view has not been migrated")
                     regulations = conn.execute(
                         """
-                        SELECT DISTINCT title
+                        SELECT title, embedding::text AS embedding
                         FROM v_document_chunks_search
                         WHERE scope = 'eu' AND title LIKE %s
                           AND content_tsv @@ plainto_tsquery('simple', %s)
                           AND embedding IS NOT NULL
+                        LIMIT 1
                         """,
                         ("%1169/2011%", QUESTION),
                     ).fetchall()
@@ -60,7 +62,7 @@ def retrieval_search(monkeypatch):
 
         def fake_embed_query(question):
             embed_calls.append(question)
-            return [0.01] * 1024
+            return json.loads(regulations[0]["embedding"])
 
         monkeypatch.setattr(search, "pool", test_pool)
         monkeypatch.setattr(search, "embed_query", fake_embed_query)
