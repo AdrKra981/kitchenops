@@ -1,8 +1,11 @@
 import argparse
 import json
+import math
 import time
+from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
+from unittest.mock import patch
 from uuid import UUID
 
 from app.evals.stats import wilson_interval
@@ -10,6 +13,8 @@ from app.retrieval.fusion import reciprocal_rank_fusion
 
 
 TENANT_A = UUID("00000000-0000-0000-0000-00000000000a")
+FROZEN_PATH = Path(__file__).parent / "data" / "question_embeddings.json"
+BASELINE_PATH = Path(__file__).parent / "data" / "retrieval_baseline.json"
 RERANK_SECONDS: list[float] = []
 
 
@@ -61,6 +66,30 @@ def load_golden(
         )
         questions.append(question)
     return questions
+
+
+def load_frozen_embeddings(questions: list[GoldenQuestion]) -> dict[str, list[float]]:
+    from app.config import get_settings
+    from app.embeddings import EMBEDDING_DIM
+
+    hint = "run python -m app.evals.question_embeddings"
+    if not FROZEN_PATH.is_file():
+        raise FileNotFoundError(f"Missing {FROZEN_PATH.name}; {hint}")
+    data = json.loads(FROZEN_PATH.read_text(encoding="utf-8"))
+    model = get_settings().ollama_embed_model
+    if data.get("model") != model:
+        raise ValueError(f"Frozen model {data.get('model')!r} does not match {model!r}; {hint}")
+
+    by_text = {}
+    for question in questions:
+        vector = data["embeddings"].get(question.id)
+        if vector is None:
+            raise ValueError(f"Question {question.id} has no frozen embedding; {hint}")
+        if (not isinstance(vector, list) or len(vector) != EMBEDDING_DIM
+                or not all(type(x) in (float, int) and math.isfinite(x) for x in vector)):
+            raise ValueError(f"Invalid frozen embedding for question {question.id}; {hint}")
+        by_text[question.question] = vector
+    return by_text
 
 
 def is_hit(chunk_content: str, quotes: tuple[str, ...]) -> bool:
@@ -142,6 +171,33 @@ def run_retrieval(
     return scores
 
 
+def compare_with_baseline(
+    baseline: dict[str, int | None], current: dict[str, int | None], k: int = 5
+) -> tuple[list[str], list[str]]:
+    """Return (broken, fixed): ids that left / entered the top k."""
+    if type(k) is not int or k < 1:
+        raise ValueError("k must be a positive integer")
+    if baseline.keys() != current.keys():
+        raise ValueError(
+            f"Question IDs differ: missing from baseline {sorted(current.keys() - baseline.keys())}, "
+            f"missing from current {sorted(baseline.keys() - current.keys())}"
+        )
+
+    def hits(ranks: dict[str, int | None]) -> set[str]:
+        result = set()
+        for question_id, rank in ranks.items():
+            if rank is None:
+                continue
+            if type(rank) is not int or rank < 1:
+                raise ValueError(f"Invalid rank for {question_id}: {rank!r}")
+            if rank <= k:
+                result.add(question_id)
+        return result
+
+    before, after = hits(baseline), hits(current)
+    return sorted(before - after), sorted(after - before)
+
+
 def print_summary(label: str, scores: list[RetrievalResult]) -> None:
     n = len(scores)
     if n == 0:
@@ -162,25 +218,47 @@ def print_summary(label: str, scores: list[RetrievalResult]) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Evaluate retrieval and check the top-5 baseline in chat mode.")
     parser.add_argument("--mode", choices=["chat", "vector", "text", "rrf", "rerank"], default="chat")
+    parser.add_argument("--frozen", action="store_true", help="Use saved question embeddings without Ollama")
+    parser.add_argument(
+        "--write-baseline", action="store_true", help="Save the selected mode and current ranks as the baseline"
+    )
     args = parser.parse_args()
 
     from app.db import pool
 
     print(f"Search mode: {args.mode}")
+    comparison = None
     try:
         questions = load_golden()
         if not questions:
             raise ValueError("Golden set is empty")
-        pool.open(wait=True)
-        if args.mode == "rerank":
-            from app.retrieval.rerank import get_model
+        if len({q.id for q in questions}) != len(questions):
+            raise ValueError("Golden set contains duplicate question IDs")
+        with ExitStack() as stack:
+            if args.frozen:
+                lookup = load_frozen_embeddings(questions).__getitem__
+                stack.enter_context(patch("app.retrieval.search.embed_query", lookup))
+                stack.enter_context(patch("app.embeddings.embed_query", lookup))
+            pool.open(wait=True)
+            if args.mode == "rerank":
+                from app.retrieval.rerank import get_model
 
-            get_model().predict([("warm up", "warm up")])
-        start = time.perf_counter()
-        scores = run_retrieval(questions, args.mode)
-        elapsed = time.perf_counter() - start
+                get_model().predict([("warm up", "warm up")])
+            start = time.perf_counter()
+            scores = run_retrieval(questions, args.mode)
+            elapsed = time.perf_counter() - start
+        current = {score.id: score.rank for score in scores}
+        if args.write_baseline:
+            baseline = {"mode": args.mode, "ranks": current}
+            BASELINE_PATH.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
+            print(f"Saved baseline to {BASELINE_PATH}")
+        elif args.mode == "chat":
+            baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+            if baseline["mode"] != args.mode:
+                raise ValueError(f"Baseline mode {baseline['mode']!r} does not match {args.mode!r}")
+            comparison = compare_with_baseline(baseline["ranks"], current)
     except Exception as error:
         print(f"ERROR | {type(error).__name__}: {error}")
         return 1
@@ -203,6 +281,13 @@ def main() -> int:
         from statistics import mean, median
         print(f"Rerank only: mean {mean(RERANK_SECONDS):.2f} s, median {median(RERANK_SECONDS):.2f} s, "
           f"max {max(RERANK_SECONDS):.2f} s per question")
+    if comparison is not None:
+        broken, fixed = comparison
+        print(f"Broken ({len(broken)}): {', '.join(broken) or '-'}")
+        print(f"Fixed ({len(fixed)}): {', '.join(fixed) or '-'}")
+        passed = len(broken) <= len(fixed)
+        print(f"Top-5 gate: {'PASS' if passed else 'FAIL'}")
+        return 0 if passed else 1
     return 0
 
 

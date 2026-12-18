@@ -73,6 +73,9 @@ jobs:
       - name: Load agent scenarios (ADR-016)
         run: $COMPOSE exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /checks/agent-scenarios.sql
 
+      - name: Load retrieval corpus with frozen embeddings (ADR-016)
+        run: $COMPOSE exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q -f /checks/retrieval-corpus.sql
+
       - name: Run API tests
         working-directory: apps/api
         env:
@@ -95,6 +98,13 @@ jobs:
           DATABASE_URL: postgresql://ai_readonly:${{ env.AI_DB_PASSWORD }}@127.0.0.1:5432/${{ env.POSTGRES_DB }}
           AGENT_DATABASE_URL: postgresql://kitchenops_agent:${{ env.AGENT_DB_PASSWORD }}@127.0.0.1:5432/${{ env.POSTGRES_DB }}
         run: uv run --locked pytest -v
+
+      - name: Retrieval gate (ADR-016)
+        working-directory: apps/ai
+        env:
+          DATABASE_URL: postgresql://ai_readonly:${{ env.AI_DB_PASSWORD }}@127.0.0.1:5432/${{ env.POSTGRES_DB }}
+          AGENT_DATABASE_URL: postgresql://kitchenops_agent:${{ env.AGENT_DB_PASSWORD }}@127.0.0.1:5432/${{ env.POSTGRES_DB }}
+        run: uv run --locked python -m app.evals.retrieval --frozen
 
       - name: Install MCP server dependencies
         working-directory: apps/mcp

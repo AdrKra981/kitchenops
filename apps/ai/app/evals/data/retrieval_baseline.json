@@ -1,0 +1,21 @@
+{
+  "mode": "chat",
+  "ranks": {
+    "852-haccp-procedure": null,
+    "852-staff-training": 11,
+    "852-washbasins-pl": 9,
+    "852-registration": 1,
+    "178-traceability": 17,
+    "178-unsafe-food-pl": null,
+    "1169-allergens-served": 4,
+    "1169-font-size": 1,
+    "1169-allergen-emphasis": 2,
+    "1169-use-by": 1,
+    "1169-lupin": 2,
+    "1169-sulphites": null,
+    "178-article-18-stages": 1,
+    "1169-x-height": 1,
+    "178-rapid-alert-system": 1,
+    "852-critical-limits": 1
+  }
+}
