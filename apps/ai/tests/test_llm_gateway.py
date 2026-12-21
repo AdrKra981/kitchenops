@@ -139,14 +139,20 @@ def test_retries_follow_backoff_and_skip_sleep_after_last_attempt(monkeypatch):
     assert sleeps == [0.5, 1.0]
 
 
-def test_all_models_failing_raises_unavailable_chained_to_last_error(monkeypatch):
+def test_all_models_failing_reraises_the_last_error_unwrapped(monkeypatch):
     last = down()
     script = {"main": [down(), down()], "small": [down(), last]}
     result, calls, sleeps = run(monkeypatch, script, policy(max_attempts=2, fallback_models=("small",)))
-    assert isinstance(result, ollama.OllamaUnavailable)
-    assert result.__cause__ is last
+    assert result is last
     assert len(calls) == 4
     assert sleeps == [0.5, 0.5]
+
+
+def test_missing_last_model_raises_the_original_404(monkeypatch):
+    missing = http_error(404)
+    result, calls, sleeps = run(monkeypatch, {"main": [down(), missing]}, policy(max_attempts=2))
+    assert result is missing
+    assert len(calls) == 2
 
 
 def test_missing_model_switches_to_fallback_without_retry(monkeypatch):

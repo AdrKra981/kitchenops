@@ -9,7 +9,7 @@ import json
 import time
 from pathlib import Path
 
-from app.evals.judge import judge_answer
+from app.evals.judge import JUDGE_MODEL, judge_answer
 from app.evals.stats import wilson_interval
 
 DATA = Path(__file__).parent / "data"
@@ -70,7 +70,8 @@ def main() -> int:
         print(f"{index:>2} {case['id']:<32} human={case['human']:<4} judge={verdict}", flush=True)
     elapsed = time.perf_counter() - started
 
-    args.results.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    output = {"judge_model": JUDGE_MODEL, "results": results}
+    args.results.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     human_pass = [r for r in results if r["human"] == "pass"]
     human_fail = [r for r in results if r["human"] == "fail"]

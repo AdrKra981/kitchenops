@@ -2,10 +2,11 @@ import json
 import re
 from dataclasses import dataclass
 
-from app import ollama
+from app import llm_gateway
 from app.config import get_settings
 
 
+JUDGE_MODEL = "qwen3.5:9b"
 CITATION = re.compile(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]")
 ABBREVIATIONS = ("np.", "e.g.", "Art.")
 
@@ -106,13 +107,14 @@ JUDGE_SCHEMA = {
 def judge_claim(claim: Claim, chunks: list[dict], question: str) -> dict:
     settings = get_settings()
     payload = {"question": question, "claim": claim.text, "citations": claim.citations, "chunks": chunks}
-    response = ollama.chat(
+    response = llm_gateway.chat(
         [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
         base_url=settings.ollama_base_url,
-        model=settings.ollama_chat_model,
+        policy=llm_gateway.JUDGE_POLICY,
+        model=JUDGE_MODEL,
         num_ctx=settings.ollama_num_ctx,
         format=JUDGE_SCHEMA,
     )

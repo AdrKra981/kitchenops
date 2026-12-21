@@ -12,6 +12,14 @@ TENANT_ID = UUID(int=1)
 QUESTION = "How should I store the ingredients?"
 
 
+
+@pytest.fixture(autouse=True)
+def no_retry_wait(monkeypatch):
+    """The gateway retries transient failures; tests must not wait for real backoff."""
+    from app import llm_gateway
+
+    monkeypatch.setattr(llm_gateway, "backoff_delay", lambda *args: 0)
+
 @pytest.fixture
 def answer(monkeypatch):
     # Importing retrieval initializes a closed pool and requires a database URL.

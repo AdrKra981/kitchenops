@@ -49,7 +49,8 @@ def main() -> None:
                 ],
                 "answer": answer,
             })
-            args.output.write_text(json.dumps(answers, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            output = {"chat_model": settings.ollama_chat_model, "answers": answers}
+            args.output.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             print(len(answers), question_id, flush=True)
 
 

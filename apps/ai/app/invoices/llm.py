@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from pydantic import TypeAdapter, ValidationError
 
-from app import ollama
+from app import llm_gateway, ollama
 from app.config import OllamaModelName, get_settings
 from app.invoices.schema import InvoiceExtraction
 from app.ollama import MAX_GENERATED_TOKENS as MAX_GENERATED_TOKENS
@@ -65,9 +65,9 @@ def _build_request(text: str, model: str, num_ctx: int) -> dict:
 def extract_invoice(text: str, model: str | None = None) -> ExtractionResult:
     """Return a validated invoice, elapsed seconds and prompt/generated token counts.
 
-    Raise ExtractionUnavailable for transport failures or HTTP 5xx, and
-    ExtractionError for untrusted results. Other HTTP status errors, configuration
-    errors and explicit model validation errors propagate unchanged.
+    Raise ExtractionUnavailable after transport or HTTP 5xx retries are exhausted
+    and ExtractionError for untrusted results. HTTP 4xx errors (including a missing
+    model), configuration errors and model validation errors propagate unchanged.
     """
     if not text.strip():
         raise ExtractionError("Invoice text is empty")
@@ -80,8 +80,9 @@ def extract_invoice(text: str, model: str | None = None) -> ExtractionResult:
 
     messages = _invoice_messages(text)
     try:
-        response = ollama.chat(
+        response = llm_gateway.chat(
             messages, base_url=settings.ollama_base_url, model=selected_model,
+            policy=llm_gateway.INVOICE_POLICY,
             num_ctx=num_ctx, format=INVOICE_SCHEMA,
         )
     except ollama.OllamaUnavailable as exc:

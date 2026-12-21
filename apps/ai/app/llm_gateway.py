@@ -39,6 +39,14 @@ CHAT_POLICY = CallPolicy(
     fallback_models=("gemma4:e4b",),
 )
 
+# Allow more time for long invoices and retry transient failures without switching extraction models.
+INVOICE_POLICY = CallPolicy(
+    timeout_s=180,
+    max_attempts=3,
+    base_delay_s=2,
+    max_delay_s=10,
+)
+
 JUDGE_POLICY = CallPolicy(
     timeout_s=300,
     max_attempts=4,
@@ -79,9 +87,9 @@ def chat(
 
     Raises:
         ValueError: If the main model is also a fallback.
-        httpx.HTTPStatusError: HTTP 4xx errors other than 404 propagate immediately.
+        httpx.HTTPStatusError: HTTP 404 on the last model, or any other HTTP 4xx.
         ollama.OllamaResponseError: An unreliable response stops all attempts.
-        ollama.OllamaUnavailable: All models failed. The last error is the cause.
+        ollama.OllamaUnavailable: The last model exhausted its retries.
     """
     if model in policy.fallback_models:
         raise ValueError("The main model cannot also be a fallback")
@@ -108,7 +116,8 @@ def chat(
                 if error.response.status_code != 404:
                     raise
                 logger.error("Ollama returned 404 for model %s", current_model)
-                last_error = error
+                if current_model == models[-1]:
+                    raise
                 break
             except ollama.OllamaUnavailable as error:
                 last_error = error
@@ -122,4 +131,6 @@ def chat(
                 )
                 sleep(delay)
 
-    raise ollama.OllamaUnavailable("All configured Ollama models failed") from last_error
+    logger.error("All configured models failed: %s", models)
+    assert last_error is not None  # at least one attempt ran and every 404 on the last model raised directly
+    raise last_error
