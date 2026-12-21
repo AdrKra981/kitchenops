@@ -10,6 +10,7 @@ from app.config import get_settings
 from app.invoices.llm import _build_request
 from app.invoices.pdf_text import extract_visible_text
 from app.invoices.schema import InvoiceExtraction
+from app.llm_gateway import INVOICE_POLICY
 
 
 DEFAULT_PDF = (
@@ -40,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         response = httpx.post(
             f"{settings.ollama_base_url.rstrip('/')}/api/chat",
             json=_build_request(text, model, settings.ollama_num_ctx),
-            timeout=300.0,
+            timeout=INVOICE_POLICY.timeout_s,
         )
         response.raise_for_status()
         data = response.json()

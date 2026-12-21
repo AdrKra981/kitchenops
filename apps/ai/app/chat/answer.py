@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass
 from uuid import UUID
 
 from app.chat.citations import extract_citations
-from app import ollama
+from app import llm_gateway, ollama
 from app.config import get_settings
 from app.chat.prompt import build_chat_messages
 from app.retrieval.search import search_chunks
@@ -51,8 +51,9 @@ def answer_question(tenant_id: UUID, question: str) -> ChatAnswer:
     messages = build_chat_messages(question, chunks)
     settings = get_settings()
     try: 
-        response = ollama.chat(
+        response = llm_gateway.chat(
             messages,
+            policy=llm_gateway.CHAT_POLICY,
             base_url=settings.ollama_base_url,
             model=settings.ollama_chat_model,
             num_ctx=settings.ollama_num_ctx,

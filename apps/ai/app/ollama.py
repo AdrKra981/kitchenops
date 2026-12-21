@@ -70,6 +70,7 @@ def _check_final_record(record: dict, num_ctx: int) -> tuple[int, int, int]:
 def chat(
     messages: list[dict[str, str]], *, base_url: str, model: str, num_ctx: int,
     format: str | dict | None = None,
+    timeout: float = 300.0,
 ) -> OllamaResponse:
     """Return the message content, prompt and generated token counts, and duration in seconds.
 
@@ -82,7 +83,7 @@ def chat(
         response = httpx.post(
             f"{base_url.rstrip('/')}/api/chat",
             json=build_chat_request(messages, model=model, num_ctx=num_ctx, format=format),
-            timeout=300.0,
+            timeout=timeout,
         )
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
@@ -159,7 +160,6 @@ def chat_stream(
     except httpx.RequestError as exc:
         raise OllamaUnavailable(f"Ollama request failed ({type(exc).__name__})") from exc
     finally:
-        logger.warning("DEBUG closing the Ollama connection after %d pieces", len(chunks))
         client.close()
 
     if final_record is None:

@@ -12,6 +12,14 @@ from app.invoices import llm
 from app.invoices.schema import InvoiceExtraction
 
 
+
+@pytest.fixture(autouse=True)
+def no_retry_wait(monkeypatch):
+    """The gateway retries transient failures; tests must not wait for real backoff."""
+    from app import llm_gateway
+
+    monkeypatch.setattr(llm_gateway, "backoff_delay", lambda *args: 0)
+
 @pytest.fixture(autouse=True)
 def settings(monkeypatch):
     settings = SimpleNamespace(
