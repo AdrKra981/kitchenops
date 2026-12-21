@@ -4,6 +4,7 @@ Run: uv run python -m app.evals.calibrate_judge
 Every label is used, so the result is a development measurement while the judge prompt is being tuned,
 not a held-out score.
 """
+import argparse
 import json
 import time
 from pathlib import Path
@@ -15,14 +16,14 @@ DATA = Path(__file__).parent / "data"
 VERDICTS = ("pass", "fail")
 
 
-def load_cases() -> list[dict]:
-    answers = json.loads((DATA / "answers.json").read_text(encoding="utf-8"))
+def load_cases(answers_path: Path, labels_path: Path) -> list[dict]:
+    answers = json.loads(answers_path.read_text(encoding="utf-8"))
     if isinstance(answers, dict):
         answers = answers["answers"]
     by_id = {item["id"]: item for item in answers}
 
     cases = []
-    for label in json.loads((DATA / "faithfulness_labels.json").read_text(encoding="utf-8")):
+    for label in json.loads(labels_path.read_text(encoding="utf-8")):
         if label["verdict"] not in VERDICTS:
             raise ValueError(f"{label['id']}: verdict must be pass or fail")
         source = by_id[label["answer_id"]]
@@ -45,7 +46,13 @@ def rate(label: str, hits: int, total: int) -> str:
 
 
 def main() -> int:
-    cases = load_cases()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--answers", type=Path, default=DATA / "answers.json")
+    parser.add_argument("--labels", type=Path, default=DATA / "faithfulness_labels.json")
+    parser.add_argument("--results", type=Path, default=DATA / "judge_results.json")
+    args = parser.parse_args()
+
+    cases = load_cases(args.answers, args.labels)
     results = []
     started = time.perf_counter()
     for index, case in enumerate(cases, start=1):
@@ -63,7 +70,7 @@ def main() -> int:
         print(f"{index:>2} {case['id']:<32} human={case['human']:<4} judge={verdict}", flush=True)
     elapsed = time.perf_counter() - started
 
-    (DATA / "judge_results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    args.results.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     human_pass = [r for r in results if r["human"] == "pass"]
     human_fail = [r for r in results if r["human"] == "fail"]
