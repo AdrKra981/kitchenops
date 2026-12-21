@@ -30,6 +30,7 @@ def load_cases() -> list[dict]:
             "id": label["id"],
             "human": label["verdict"],
             "human_reason": label["reason"],
+            "question": source["question"],
             "chunks": source["chunks"],
             "answer": label.get("answer", source["answer"]),
         })
@@ -51,7 +52,7 @@ def main() -> int:
         if index > 1 and index % 8 == 1:
             time.sleep(30)  # let the laptop GPU cool down between batches
         try:
-            judged = judge_answer(case["chunks"], case["answer"])
+            judged = judge_answer(case["chunks"], case["answer"], case["question"])
             verdict = judged.get("verdict")
             if verdict not in VERDICTS:
                 raise ValueError(f"unexpected verdict {verdict!r}")
