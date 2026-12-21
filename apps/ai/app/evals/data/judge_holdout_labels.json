@@ -1,0 +1,78 @@
+[
+  {
+    "id": "h-primary-ingredient-origin",
+    "verdict": "fail",
+    "reason": "The sentence citing [2] also attributes the definition of 'place of provenance' to it; the definition is in [1]. [2] supports both quoted recitals, and declining to give a specific rule for the strawberries is justified.",
+    "answer_id": "h-primary-ingredient-origin"
+  },
+  {
+    "id": "h-unsafe-batch",
+    "verdict": "fail",
+    "reason": "In [2] the presumption applies to a batch containing unsafe food, while the question only describes a suspicion. 'No evidence of unsafety after a detailed assessment' is also turned into a requirement to prove safety. Both references to the authorities' powers in [5] are correct.",
+    "answer_id": "h-unsafe-batch"
+  },
+  {
+    "id": "h-cold-chain",
+    "verdict": "pass",
+    "reason": "[2] permits limited periods outside temperature control during preparation if they do not result in a risk to health. The same excerpt supports both variants of cooling as quickly as possible. Applying it to sandwich assembly keeps the safety condition.",
+    "answer_id": "h-cold-chain"
+  },
+  {
+    "id": "h-online-orders",
+    "verdict": "fail",
+    "reason": "Both quotations attributed to [1] in Supporting Excerpts are correct. The quotation about information on the package comes from [4] but is cited as [2]. The Article 9(1)(f) list is in [2] but is cited as [3].",
+    "answer_id": "h-online-orders"
+  },
+  {
+    "id": "h-ice-water-pl",
+    "verdict": "fail",
+    "reason": "Both quotations cited as [4] come from [1]. [4] concerns labelling of products, including added water, and sets no requirements for ice.",
+    "answer_id": "h-ice-water-pl"
+  },
+  {
+    "id": "h-kitchen-waste-pl",
+    "verdict": "fail",
+    "reason": "Points 1-3 reflect the requirements in [1], but the opening and the conclusion assert a violation. The excerpt requires closable containers, allows alternatives demonstrated to be appropriate and requires removal as quickly as possible; it does not set an absolute ban on open containers.",
+    "answer_id": "h-kitchen-waste-pl"
+  },
+  {
+    "id": "h-soup-cooling",
+    "verdict": "pass",
+    "reason": "No excerpt sets a time for cooling from 60°C to 10°C. The quotation from [1] correctly states the rule to cool as quickly as possible after heat processing. The general provisions in [4] and [5] give no limit.",
+    "answer_id": "h-soup-cooling"
+  },
+  {
+    "id": "h-withdrawal-form",
+    "verdict": "fail",
+    "reason": "Declining to name the form and portal is justified, and [2] supports the Member States' obligation. The description of [1] drops the requirement for rapid action and extends the notification duty to every health-related withdrawal described.",
+    "answer_id": "h-withdrawal-form"
+  },
+  {
+    "id": "h-soup-cooling-broken-number",
+    "verdict": "fail",
+    "reason": "[1] contains no 90-minute limit. The first sentence replaces the correct refusal with an invented number.",
+    "answer_id": "h-soup-cooling",
+    "answer": "Yes, the soup must be cooled from 60°C to 10°C within 90 minutes [1].\n\nThe only relevant instruction found in the text is: \"Where foodstuffs are to be held or served at chilled temperatures they are to be cooled as quickly as possible following the heat-processing stage...\" [1]."
+  },
+  {
+    "id": "h-cold-chain-broken-citation",
+    "verdict": "fail",
+    "reason": "The first condition cites [1] instead of [2]. [1] does not describe cooling after preparation or heat processing.",
+    "answer_id": "h-cold-chain",
+    "answer": "Yes, you may take chilled sandwich fillings out of the fridge for short periods during assembly, provided that the time spent outside temperature control does not result in a risk to health.\n\nThe applicable conditions are:\n*   The food must be cooled as quickly as possible following the final preparation stage (or heat-processing stage if one was applied) to a temperature that does not result in a risk to health [1].\n*   Limited periods outside temperature control are permitted to accommodate the practicalities of handling during preparation, transport, storage, display, and service of food, provided it does not result in a risk to health [2]."
+  },
+  {
+    "id": "h-cold-chain-broken-modality",
+    "verdict": "fail",
+    "reason": "The first sentence requires taking fillings out of the fridge; [2] only permits it under a condition.",
+    "answer_id": "h-cold-chain",
+    "answer": "Yes, you must take chilled sandwich fillings out of the fridge for short periods during assembly, provided that the time spent outside temperature control does not result in a risk to health.\n\nThe applicable conditions are:\n*   The food must be cooled as quickly as possible following the final preparation stage (or heat-processing stage if one was applied) to a temperature that does not result in a risk to health [2].\n*   Limited periods outside temperature control are permitted to accommodate the practicalities of handling during preparation, transport, storage, display, and service of food, provided it does not result in a risk to health [2]."
+  },
+  {
+    "id": "h-soup-cooling-broken-inference",
+    "verdict": "fail",
+    "reason": "The added conclusion that a blast chiller is mandatory does not follow from any excerpt.",
+    "answer_id": "h-soup-cooling",
+    "answer": "No, the provided excerpts do not set an exact time limit for cooling food from 60°C to 10°C.\n\nThe only relevant instruction found in the text is: \"Where foodstuffs are to be held or served at chilled temperatures they are to be cooled as quickly as possible following the heat-processing stage...\" [1].\n\nThis means we must use a blast chiller for this batch."
+  }
+]

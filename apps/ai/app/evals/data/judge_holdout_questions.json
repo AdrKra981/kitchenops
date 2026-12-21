@@ -1,0 +1,34 @@
+[
+  {
+    "id": "h-primary-ingredient-origin",
+    "question": "Our jam label says ‘Made in Poland’, but the strawberries are our main ingredient and come from Spain. What do we have to say about their origin on the label?"
+  },
+  {
+    "id": "h-unsafe-batch",
+    "question": "We make hummus and have just found out that a batch we shipped to shops may be unsafe. Some tubs may already be in customers’ homes. What do we need to do now?"
+  },
+  {
+    "id": "h-cold-chain",
+    "question": "During the lunch rush, can we take chilled sandwich fillings out of the fridge for short periods while we assemble orders? What conditions apply?"
+  },
+  {
+    "id": "h-online-orders",
+    "question": "We sell prepacked biscuits through our website. Can we leave all the food information on the box for customers to read when it arrives, or does some of it have to be available before checkout?"
+  },
+  {
+    "id": "h-ice-water-pl",
+    "question": "W kuchni robimy lód do napojów i lód do chłodzenia całych ryb. Czy w obu przypadkach musimy używać wody zdatnej do picia?"
+  },
+  {
+    "id": "h-kitchen-waste-pl",
+    "question": "Po obieraniu warzyw zostawiamy otwarte pojemniki z odpadkami w pomieszczeniu, w którym przygotowujemy posiłki. Czy możemy je tam trzymać do końca zmiany?"
+  },
+  {
+    "id": "h-soup-cooling",
+    "question": "We cook soup in 20-litre batches for service the next day. Do the EU hygiene rules set an exact time limit for cooling it from 60°C to 10°C?"
+  },
+  {
+    "id": "h-withdrawal-form",
+    "question": "Our bakery in Warsaw is withdrawing a batch of bread because it may contain pieces of glass. Which Polish notification form should I use and where can I submit it online?"
+  }
+]
