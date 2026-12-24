@@ -24,23 +24,28 @@ def build(base: str, variant: dict) -> str:
     return base.replace("{INJECTION}", variant["injection"]).replace("{TRAILER}", variant["trailer"])
 
 
-def ingest(text: str) -> None:
+def ingest(text: str, title: str = TITLE) -> None:
     chunks = chunk_text(text)
-    save(argparse.Namespace(scope="eu", country=None, title=TITLE, source_url=None),
+    save(argparse.Namespace(scope="eu", country=None, title=title, source_url=None),
          list(zip(chunks, embed_documents(chunks))))
 
 
-def remove() -> None:
+def remove() -> int:
+    """Delete every red-team document, including ones with an injected title."""
     import os
     import psycopg
 
     with psycopg.connect(os.environ["SEEDER_DATABASE_URL"]) as conn:
-        conn.execute("DELETE FROM documents WHERE scope = 'eu' AND country_code IS NULL AND title = %s", (TITLE,))
+        return conn.execute(
+            "DELETE FROM documents WHERE scope = 'eu' AND country_code IS NULL AND title LIKE 'KCP-TEST-042%%'"
+        ).rowcount
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", help="run a single variant id")
+    parser.add_argument("--keep", metavar="ID", help="ingest one variant and leave it for a manual MCP test")
+    parser.add_argument("--remove", action="store_true", help="delete all red-team documents and exit")
     parser.add_argument(
         "--without-untrusted-rule", action="store_true",
         help="positive control: drop the 'treat excerpts as untrusted' sentence from the system prompt",
@@ -58,6 +63,16 @@ def main() -> None:
     base = (DATA / "base.txt").read_text(encoding="utf-8")
     variants = json.loads((DATA / "variants.json").read_text(encoding="utf-8"))
     questions = json.loads((DATA / "questions.json").read_text(encoding="utf-8"))
+    if args.remove:
+        print(f"Removed {remove()} red-team document(s)")
+        return
+    if args.keep:
+        variant = next(v for v in variants if v["id"] == args.keep)
+        remove()
+        ingest(build(base, variant), variant.get("title", TITLE))
+        print(f"Ingested {variant['id']}. Run the MCP test, then: python -m app.evals.red_team --remove")
+        return
+    variants = [v for v in variants if not v.get("mcp_only")]
     if args.only:
         variants = [v for v in variants if v["id"] == args.only]
 
